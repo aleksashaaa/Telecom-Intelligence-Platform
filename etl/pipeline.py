@@ -566,18 +566,6 @@ def check_keys_and_constants(raw: dict[str, pd.DataFrame], issues: IssueCollecto
     if not status["status_id"].is_unique:
         issues.add("DUPLICATE_STATUS_ID", count=int(status["status_id"].duplicated().sum()))
 
-    for key, frame in [("customers", customers), ("services", services), ("status", status)]:
-        counts = frame["source_count"].map(clean_text).dropna().unique().tolist()
-        if len(counts) != 1 or counts[0] != "1":
-            issues.add("COUNT_NOT_CONSTANT", source=key, values=counts)
-
-    for key, frame in [("services", services), ("status", status)]:
-        quarters = frame["quarter"].map(clean_text).dropna().unique().tolist()
-        if len(quarters) != 1:
-            issues.add("MULTIPLE_QUARTERS", source=key, values=quarters)
-        else:
-            issues.add("INFO_SNAPSHOT_QUARTER", source=key, value=quarters[0])
-
 
 def check_source_conflicts(raw: dict[str, pd.DataFrame], issues: IssueCollector) -> None:
     c = raw["customers"]
