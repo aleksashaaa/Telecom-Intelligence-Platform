@@ -34,8 +34,12 @@ etl/
 ml/
   feature_hash.py               Stable SHA-256 hash of model features
 notebooks/
-  01_raw_eda.ipynb              Explore raw data
-  02_pricing_regression.ipynb   Estimate product prices
+  customers/
+    01_raw_eda.ipynb              Explore raw data
+    02_pricing_regression.ipynb   Estimate product prices
+    03_ml_eda.ipynb               Explore training data
+    04_model_training.ipynb       Demonstrate model training
+    Untitled.ipynb                Older user notebook
 ```
 
 ## Quick start

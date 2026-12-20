@@ -10,3 +10,4 @@ ml/artifacts/
 ~$*.xlsx
 *.log
 data/TelecomTS/
+tests/

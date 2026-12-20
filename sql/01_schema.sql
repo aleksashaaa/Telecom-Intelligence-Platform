@@ -346,7 +346,7 @@ CREATE TABLE IF NOT EXISTS ml.models (
 CREATE TABLE IF NOT EXISTS ml.model_versions (
     model_version_id  VARCHAR(50) PRIMARY KEY,
     model_id          VARCHAR(50) NOT NULL REFERENCES ml.models(model_id) ON DELETE CASCADE,
-    mlflow_version    VARCHAR(50) NOT NULL,
+    mlflow_version    VARCHAR(50),
     mlflow_run_id     VARCHAR(100),
     feature_version   VARCHAR(50) NOT NULL,
     preprocessing_version VARCHAR(50),
@@ -361,6 +361,14 @@ CREATE TABLE IF NOT EXISTS ml.model_versions (
 -- Upgrade path for databases created before preprocessing_version was added.
 ALTER TABLE ml.model_versions
     ADD COLUMN IF NOT EXISTS preprocessing_version VARCHAR(50);
+
+ALTER TABLE ml.model_versions
+    ALTER COLUMN mlflow_version DROP NOT NULL;
+
+COMMENT ON COLUMN ml.model_versions.mlflow_version IS
+    'MLflow Registry version number; NULL when the artifact was not registered.';
+COMMENT ON COLUMN ml.model_versions.is_active IS
+    'Serving flag; TRUE only for the PostgreSQL champion alias.';
 
 -- At most one champion per model. Enforced in PostgreSQL, not only in MLflow.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_model_versions_one_champion
