@@ -22,8 +22,8 @@ from .config import (
     FEATURE_TABLE_COLUMNS,
     MODEL_FEATURE_COLUMNS,
 )
-from .issues import IssueCollector
-from ml.feature_hash import add_feature_hash
+from etl.shared.issues import IssueCollector
+from ml.shared.feature_hash import add_feature_hash
 
 
 SERVICE_FLAG_MAP = {
@@ -267,7 +267,7 @@ def rebuild_analytics(conn: Connection, customer_ids: list[str] | None = None,) 
     ``customer_ids=None`` rebuilds every customer (initial full load).
     """
 
-    from .load import upsert_df
+    from etl.shared.load import upsert_df
 
     recompute_monthly_adjustments(conn, customer_ids)
     frames = fetch_core_frames(conn, customer_ids)

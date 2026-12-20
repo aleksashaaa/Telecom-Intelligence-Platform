@@ -16,9 +16,9 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from etl.config import MODEL_FEATURE_COLUMNS
-from etl.db import get_engine, resolve_database_url
-from ml.config import (
+from etl.customers.config import MODEL_FEATURE_COLUMNS
+from etl.shared.db import get_engine, resolve_database_url
+from ml.customers.config import (
     FEATURE_SCHEMA_VERSION,
     ID_COLUMN,
     SPLITS_DIR,

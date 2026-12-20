@@ -31,20 +31,20 @@ from psycopg2.extras import execute_values
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-from etl.config import FEATURE_COLUMNS_AFTER_EDA
-from etl.db import get_engine, resolve_database_url
-from etl.load import upsert_df
-from ml.config import (
+from etl.customers.config import FEATURE_COLUMNS_AFTER_EDA
+from etl.shared.db import get_engine, resolve_database_url
+from etl.shared.load import upsert_df
+from ml.customers.config import (
     ARTIFACT_DIR,
     CATEGORICAL_FEATURES,
     METADATA_PATH,
     MLFLOW_MODEL_NAME,
     MODEL_ID,
     MODEL_PATH,
-    mlflow_tracking_uri,
     risk_level,
 )
-from ml.sync_registry import get_champion, get_latest_version
+from ml.shared.mlflow import mlflow_tracking_uri
+from ml.shared.sync_registry import get_champion, get_latest_version
 
 HISTORY_COLUMNS = [
     "customer_id", "model_version_id", "feature_hash", "churn_probability",
@@ -68,12 +68,12 @@ def feature_select(feature_list: list[str]) -> str:
 
 def load_model(engine, prefer_mlflow: bool,) -> tuple[Any, dict[str, Any], list[str], str | None]:
     with engine.connect() as conn:
-        champion = get_champion(conn)
+        champion = get_champion(conn, MODEL_ID)
         if champion is None:
-            champion = get_latest_version(conn)
+            champion = get_latest_version(conn, MODEL_ID)
             if champion is None:
                 raise RuntimeError(
-                    "No model versions found. Train and sync a model first: python -m ml.train"
+                    "No model versions found. Train and sync a model first: python -m ml.customers.train"
                 )
             logging.warning(
                 "no champion alias; using latest version %s",
@@ -119,14 +119,14 @@ def load_model(engine, prefer_mlflow: bool,) -> tuple[Any, dict[str, Any], list[
                 )
             if not MODEL_PATH.exists():
                 raise FileNotFoundError(
-                    f"Local model artifact not found: {MODEL_PATH}. Run python -m ml.train first."
+                    f"Local model artifact not found: {MODEL_PATH}. Run python -m ml.customers.train first."
                 )
             model = joblib.load(MODEL_PATH)
             logging.info("loaded local model artifact %s", MODEL_PATH)
         else:
             raise FileNotFoundError(
                 f"No local artifact for champion {version_id}. "
-                "Run python -m ml.train or use --from-mlflow."
+                "Run python -m ml.customers.train or use --from-mlflow."
             )
 
     preprocessing_version = (

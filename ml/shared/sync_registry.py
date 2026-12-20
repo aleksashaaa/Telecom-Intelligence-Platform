@@ -13,11 +13,10 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-from ml.config import FEATURE_SCHEMA_VERSION, MODEL_ID, MODEL_NAME, MLFLOW_MODEL_NAME
 
 
-def ensure_model(conn: Connection, model_id: str = MODEL_ID,
-    name: str = MODEL_NAME, model_type: str = "sklearn", mlflow_model_name: str = MLFLOW_MODEL_NAME,) -> None:
+def ensure_model(conn: Connection, model_id: str, name: str, mlflow_model_name: str,
+    model_type: str = "sklearn",) -> None:
     conn.execute(
         text(
             """
@@ -38,9 +37,9 @@ def ensure_model(conn: Connection, model_id: str = MODEL_ID,
     )
 
 
-def upsert_model_version(conn: Connection, model_version_id: str, mlflow_version: str | None,
-    mlflow_run_id: str | None, feature_list: list[str], feature_version: str = FEATURE_SCHEMA_VERSION,
-    preprocessing_version: str | None = None, model_id: str = MODEL_ID,) -> None:
+def upsert_model_version(conn: Connection, model_id: str, model_version_id: str,
+    mlflow_version: str | None, mlflow_run_id: str | None, feature_list: list[str],
+    feature_version: str, preprocessing_version: str | None = None,) -> None:
     conn.execute(
         text(
             """
@@ -72,7 +71,7 @@ def upsert_model_version(conn: Connection, model_version_id: str, mlflow_version
     )
 
 
-def lock_model(conn: Connection, model_id: str = MODEL_ID) -> None:
+def lock_model(conn: Connection, model_id: str) -> None:
     """Serialize alias decisions for one model inside the caller's transaction."""
     row = conn.execute(
         text("SELECT model_id FROM ml.models WHERE model_id = :model_id FOR UPDATE"),
@@ -86,7 +85,7 @@ def set_alias(
     conn: Connection,
     model_version_id: str,
     alias: str | None,
-    model_id: str = MODEL_ID,
+    model_id: str,
 ) -> None:
     """Set the PostgreSQL alias; MLflow aliases are managed separately.
 
@@ -141,7 +140,7 @@ def set_alias(
         )
 
 
-def get_champion(conn: Connection, model_id: str = MODEL_ID) -> dict[str, Any] | None:
+def get_champion(conn: Connection, model_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         text(
             """
@@ -160,7 +159,7 @@ def get_champion(conn: Connection, model_id: str = MODEL_ID) -> dict[str, Any] |
 def get_alias_version(
     conn: Connection,
     alias: str,
-    model_id: str = MODEL_ID,
+    model_id: str,
 ) -> str | None:
     row = conn.execute(
         text(
@@ -179,7 +178,7 @@ def get_alias_version(
 def get_registered_version(
     conn: Connection,
     mlflow_version: str,
-    model_id: str = MODEL_ID,
+    model_id: str,
 ) -> dict[str, Any] | None:
     row = conn.execute(
         text(
@@ -195,7 +194,7 @@ def get_registered_version(
     return dict(row) if row else None
 
 
-def get_latest_version(conn: Connection, model_id: str = MODEL_ID) -> dict[str, Any] | None:
+def get_latest_version(conn: Connection, model_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         text(
             """
@@ -212,7 +211,7 @@ def get_latest_version(conn: Connection, model_id: str = MODEL_ID) -> dict[str, 
     return dict(row) if row else None
 
 
-def list_versions(conn: Connection, model_id: str = MODEL_ID) -> list[dict[str, Any]]:
+def list_versions(conn: Connection, model_id: str) -> list[dict[str, Any]]:
     rows = conn.execute(
         text(
             """

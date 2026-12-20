@@ -46,9 +46,9 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC
 from sqlalchemy import text
 
-from etl.config import FEATURE_COLUMNS_AFTER_EDA
-from etl.db import get_engine, resolve_database_url
-from ml.config import (
+from etl.customers.config import FEATURE_COLUMNS_AFTER_EDA
+from etl.shared.db import get_engine, resolve_database_url
+from ml.customers.config import (
     ARTIFACT_DIR,
     CATEGORICAL_FEATURES,
     FEATURE_SCHEMA_VERSION,
@@ -57,15 +57,15 @@ from ml.config import (
     MLFLOW_EXPERIMENT,
     MLFLOW_MODEL_NAME,
     MODEL_ID,
+    MODEL_NAME,
     MODEL_PATH,
     PREPROCESSING_VERSION,
     RISK_THRESHOLDS,
     SPLITS_DIR,
     TARGET_COLUMN,
-    mlflow_tracking_uri,
 )
-from ml.promote import set_mlflow_alias
-from ml.sync_registry import (
+from ml.shared.mlflow import mlflow_tracking_uri, set_mlflow_alias
+from ml.shared.sync_registry import (
     ensure_model,
     get_alias_version,
     get_champion,
@@ -357,11 +357,11 @@ def sync_database(version_id: str, feature_list: list[str], mlflow_version: str 
     previous_mlflow_version: str | None = None
     try:
         with engine.begin() as conn:
-            ensure_model(conn)
-            lock_model(conn)
+            ensure_model(conn, MODEL_ID, MODEL_NAME, MLFLOW_MODEL_NAME)
+            lock_model(conn, MODEL_ID)
             database_version_id = version_id
             existing_registry_version = (
-                get_registered_version(conn, mlflow_version)
+                get_registered_version(conn, mlflow_version, MODEL_ID)
                 if mlflow_version is not None
                 else None
             )
@@ -400,18 +400,20 @@ def sync_database(version_id: str, feature_list: list[str], mlflow_version: str 
             alias_to_set = (
                 replayed_alias
                 if replayed_alias in {"candidate", "champion"}
-                else ("champion" if get_champion(conn) is None else "candidate")
+                else ("champion" if get_champion(conn, MODEL_ID) is None else "candidate")
             )
-            previous_mlflow_version = get_alias_version(conn, alias_to_set)
+            previous_mlflow_version = get_alias_version(conn, alias_to_set, MODEL_ID)
             upsert_model_version(
                 conn=conn,
+                model_id=MODEL_ID,
                 model_version_id=database_version_id,
                 mlflow_version=mlflow_version,
                 mlflow_run_id=mlflow_run_id,
                 feature_list=feature_list,
+                feature_version=FEATURE_SCHEMA_VERSION,
                 preprocessing_version=PREPROCESSING_VERSION,
             )
-            set_alias(conn, database_version_id, alias_to_set)
+            set_alias(conn, database_version_id, alias_to_set, MODEL_ID)
             if (mlflow_version is not None or previous_mlflow_version is not None):
                 set_mlflow_alias(MLFLOW_MODEL_NAME, alias_to_set, mlflow_version)
                 mlflow_alias_changed = True

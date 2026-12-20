@@ -8,24 +8,10 @@ import logging
 
 from sqlalchemy import text
 
-from etl.db import get_engine, resolve_database_url
-from ml.config import MLFLOW_MODEL_NAME, MODEL_ID, mlflow_tracking_uri
-from ml.sync_registry import get_champion, lock_model, set_alias
-
-
-def set_mlflow_alias(model_name: str, alias: str, mlflow_version: str | None,) -> None:
-    """Set or remove an MLflow alias"""
-    import mlflow
-    from mlflow import MlflowClient
-
-    mlflow.set_tracking_uri(mlflow_tracking_uri())
-    client = MlflowClient()
-    if mlflow_version is None:
-        client.delete_registered_model_alias(model_name, alias)
-        logging.info("removed MLflow alias %s for %s", alias, model_name)
-    else:
-        client.set_registered_model_alias(model_name, alias, mlflow_version)
-        logging.info("MLflow alias %s -> %s", alias, mlflow_version)
+from etl.shared.db import get_engine, resolve_database_url
+from ml.customers.config import MLFLOW_MODEL_NAME, MODEL_ID
+from ml.shared.mlflow import set_mlflow_alias
+from ml.shared.sync_registry import get_champion, lock_model, set_alias
 
 
 def main() -> None:

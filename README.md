@@ -72,20 +72,34 @@ documentation/                  Project notes and architecture diagrams
 docker/                         MLflow server image
 docker-compose.yml              MLflow server and its metadata database
 etl/
-  pipeline.py                   Read, clean, and normalize source files
-  analytics.py                  Build customer analytics and churn features
-  load.py                       Load tables and process change events
-  run.py                        Run ETL commands
-  db.py                         Database connections and setup helpers
-  issues.py                     Data quality issue collection
-  config.py                     Source columns, products, prices, and features
+  shared/
+    db.py                       Database connections and setup helpers
+    load.py                     Generic insert/upsert helpers
+    issues.py                   Data quality issue collection
+    config.py                   Project paths shared by all domains
+  customers/
+    pipeline.py                 Read, clean, and normalize source files
+    analytics.py                Build customer analytics and churn features
+    load.py                     Load core tables and process change events
+    run.py                      Run customer ETL commands
+    config.py                   Source columns, products, prices, and features
+  network/                      Network ETL package (loader not implemented yet)
 ml/
-  split.py                      Create train, validation, and test data
-  train.py                      Tune, compare, and train churn models
-  batch_predict.py              Create customer churn predictions
-  promote.py                    Promote a model to champion
-  sync_registry.py              Sync model versions with PostgreSQL
-  feature_hash.py               Hash features to detect changed inputs
+  shared/
+    feature_hash.py             Hash features to detect changed inputs
+    sync_registry.py            Sync model versions with PostgreSQL
+    mlflow.py                   MLflow tracking URI and alias helpers
+  customers/
+    README.md                   Plain-language customer ML overview
+    split.py                    Create customer train, validation, and test data
+    train.py                    Tune, compare, and train churn models
+    batch_predict.py            Create customer churn predictions
+    promote.py                  Promote a model to champion
+    config.py                   Shared churn model settings
+  network/
+    README.md                   Plain-language network ML overview
+    build_dataset.py            Build the TelecomTS window feature table
+    create_splits.py            Create file-grouped TelecomTS splits
 sql/
   01_schema.sql                 Create database schemas and tables
   02_seed.sql                   Add lookup data and product prices
@@ -107,10 +121,10 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 
 # Create the database and tables.
-python -m etl.run --create-db --init-db
+python -m etl.customers.run --create-db --init-db
 
 # Load the source data.
-python -m etl.run --full
+python -m etl.customers.run --full
 
 # Check the loaded data.
 psql -U postgres -d telecom_intelligence -f sql/03_checks.sql
@@ -119,7 +133,7 @@ psql -U postgres -d telecom_intelligence -f sql/03_checks.sql
 You can test the data cleaning step without a database:
 
 ```powershell
-python -m etl.run --dry-run
+python -m etl.customers.run --dry-run
 ```
 
 The dry run writes cleaned files to `data/processed/`.
@@ -132,8 +146,8 @@ The source files are a static snapshot. The project can simulate a later
 customer change:
 
 ```powershell
-python -m etl.run --simulate-change <customer_id>
-python -m etl.run --incremental
+python -m etl.customers.run --simulate-change <customer_id>
+python -m etl.customers.run --incremental
 ```
 
 The first command adds a pending row to `core.data_change_log`. The second
@@ -194,7 +208,7 @@ each service:
 4. It rounds the results and saves them to
    `data/processed/pricing_coefficients.json`.
 
-The reviewed prices are also listed in `etl/config.py` and `sql/02_seed.sql`.
+The reviewed prices are also listed in `etl/customers/config.py` and `sql/02_seed.sql`.
 ETL uses these values to seed `core.product_catalog` and to create each
 customer's service instances. `monthly_adjustments` is the monthly charge minus
 the estimated prices of active services. It can include discounts and
@@ -209,11 +223,11 @@ this dataset. The estimates are not official prices.
 Create the data splits, then run training:
 
 ```powershell
-python -m ml.split
-python -m ml.train
+python -m ml.customers.split
+python -m ml.customers.train
 ```
 
-`ml.split` reads `analytics.customer_churn_features` and creates stratified
+`ml.customers.split` reads `analytics.customer_churn_features` and creates stratified
 70/15/15 train, validation, and test files in `data/processed/splits/`.
 Customers with a `NULL` churn target are left out of supervised training.
 
@@ -276,14 +290,14 @@ docker compose down
 Run batch predictions using the current champion:
 
 ```powershell
-python -m ml.batch_predict
+python -m ml.customers.batch_predict
 ```
 
 Review a candidate before making it the champion. Replace the example value
 with its model version ID:
 
 ```powershell
-python -m ml.promote --version churn_model-20261210120000-abcdef
+python -m ml.customers.promote --version churn_model-20261210120000-abcdef
 ```
 
 ### Batch prediction behavior
@@ -298,7 +312,7 @@ The job keeps current predictions as well as prediction history. Failed
 customers are recorded with their run, so they can be retried later:
 
 ```powershell
-python -m ml.batch_predict --retry-run <run_uuid>
+python -m ml.customers.batch_predict --retry-run <run_uuid>
 ```
 
 By default, the job is marked as started by a CSR (`--triggered-by csr`).
@@ -320,7 +334,7 @@ These fields are deliberately not model inputs:
 - `CLTV`: its source and calculation time are not confirmed.
 - `satisfaction_score`: use it only if it is known at prediction time.
 
-`ml.split` creates the stratified train/validation/test files. During model
+`ml.customers.split` creates the stratified train/validation/test files. During model
 training, each pipeline fits imputation, encoding, and scaling using only its
 training fold. 
 
