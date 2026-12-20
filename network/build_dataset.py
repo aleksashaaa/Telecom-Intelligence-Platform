@@ -7,23 +7,30 @@ parquet file with one row per 128-step window (32,000 rows).
 Output: data/network/telecomts_chunks.parquet (from Telecom-Intelligence-Platform/)
 
 Columns:
-    id         fragment_id (unique per window), dataset_id
-    identity   file, split, scenario, chunk, start_time, end_time, sampling_rate
+    id         fragment_id (unique per window), file, scenario, chunk,
+               start_time, end_time
     context    application, zone, mobility, congestion (from record labels)
-    anomaly    anomaly_present, anomaly_exists, anomaly_type, duration_start,
-               duration_end, duration_len, n_affected_kpis, affected_kpis,
-               troubleshooting_ticket
-    stats      <KPI>__mean, __variance, __trend, __periodicity  (shipped stats)
+    anomaly    anomaly_exists, anomaly_type, duration_start, duration_end,
+               duration_len, n_affected_kpis, affected_kpis
+    stats      <KPI>__mean, __trend, __periodicity  (shipped stats)
     computed   <KPI>__std, __min, __p05, __p50, __p95, __max, __range,
                __zero_share, __first, __last  (computed from the 128 raw values)
     protocol   UL/DL protocol share columns: TCP, UDP, other, missing
 
-Label/anomaly/context columns are metadata, not model features. For inference
-use only the numeric feature columns (`*__mean`, `*__std`, ... protocol shares).
+Feature KPI subset: PRBs_DL_Current and PRBs_UL_Current are excluded because
+they duplicate PRB_Utilization_DL / PRB_Utilization_UL (EDA Stage 7: Spearman
+0.98-1.00 on window means and 0.95-1.00 across all derived features).
+Shipped `variance` is omitted because `std` is computed with ddof=1 and matches
+sqrt(variance) from the same 128 raw values. The constant zero-share columns
+for RSRP, UL_NPRB and UL_SNR are omitted. `anomaly_exists`, `anomaly_type`,
+`file`, `scenario`, timing and context columns are metadata, not model features;
+`split` was dropped because it equals the target folder and is not a train/test
+split. For inference use only the numeric feature columns (`*__mean`,
+`*__std`, ..., protocol shares).
 
 Waveforms are not stored in the parquet. Use `file` + `chunk` (or
-`fragment_id`) with `inspect_data.load_chunk(ROOT / file, chunk)` when you need
-the raw 128 steps.
+`fragment_id`) to reload the raw 128 steps from the matching `chunked.jsonl`
+record.
 """
 
 from __future__ import annotations
@@ -71,7 +78,10 @@ NUMERIC_KPIS = [
     "DL_NumberOfPackets",
 ]
 PROTOCOL_KPIS = ["UL_Protocol", "DL_Protocol"]
-SHIPPED_STATS = ["mean", "variance", "trend", "periodicity"]
+REDUNDANT_KPIS = ["PRBs_DL_Current", "PRBs_UL_Current"]
+FEATURE_KPIS = [kpi for kpi in NUMERIC_KPIS if kpi not in REDUNDANT_KPIS]
+CONSTANT_ZERO_SHARE_KPIS = ["RSRP", "UL_NPRB", "UL_SNR"]
+SHIPPED_STATS = ["mean", "trend", "periodicity"]
 COMPUTED_FEATURES = [
     "std",
     "min",
@@ -121,7 +131,6 @@ def build(out_path: Path) -> pd.DataFrame:
 
     for path in files:
         rel = str(path.relative_to(ROOT))
-        split = path.relative_to(ROOT).parts[0]
         scenario = str(path.parents[2].relative_to(ROOT))
         with path.open(encoding="utf-8") as fh:
             for idx, line in enumerate(fh):
@@ -133,28 +142,21 @@ def build(out_path: Path) -> pd.DataFrame:
                 dur = anom.get("anomaly_duration") or {}
                 exists = bool(anom.get("exists"))
                 affected = [k for k in (anom.get("affected_kpis") or ()) if k]
-                ticket = anom.get("troubleshooting_tickets") or ""
-                if isinstance(ticket, (list, tuple)):
-                    ticket = "\n".join(str(x) for x in ticket if x)
 
                 meta_rows.append(
                     {
                         "fragment_id": (
                             f"{DATASET_ID}:{scenario}:{lbl.get('application')}:{idx:06d}"
                         ),
-                        "dataset_id": DATASET_ID,
                         "file": rel,
-                        "split": split,
                         "scenario": scenario,
                         "chunk": idx,
                         "start_time": rec["start_time"],
                         "end_time": rec["end_time"],
-                        "sampling_rate": rec["sampling_rate"],
                         "application": lbl.get("application"),
                         "zone": lbl.get("zone"),
                         "mobility": lbl.get("mobility"),
                         "congestion": lbl.get("congestion"),
-                        "anomaly_present": lbl.get("anomaly_present") == "Yes",
                         "anomaly_exists": exists,
                         "anomaly_type": (
                             (anom.get("type") or "none") if exists else "none"
@@ -170,17 +172,16 @@ def build(out_path: Path) -> pd.DataFrame:
                         ),
                         "n_affected_kpis": len(affected),
                         "affected_kpis": ";".join(affected),
-                        "troubleshooting_ticket": str(ticket),
                         **{
                             f"{kpi}__{stat}": rec["statistics"][kpi][stat]
-                            for kpi in NUMERIC_KPIS
+                            for kpi in FEATURE_KPIS
                             for stat in SHIPPED_STATS
                         },
                     }
                 )
 
                 num = np.vstack(
-                    [numeric_array(rec["KPIs"][kpi]) for kpi in NUMERIC_KPIS]
+                    [numeric_array(rec["KPIs"][kpi]) for kpi in FEATURE_KPIS]
                 )
                 nan_numeric += int(np.isnan(num).sum())
                 with np.errstate(all="ignore"):
@@ -188,7 +189,7 @@ def build(out_path: Path) -> pd.DataFrame:
                     vmax = np.nanmax(num, axis=1)
                     feat = np.concatenate(
                         [
-                            np.nanstd(num, axis=1),
+                            np.nanstd(num, axis=1, ddof=1),
                             vmin,
                             np.nanpercentile(num, 5, axis=1),
                             np.nanpercentile(num, 50, axis=1),
@@ -209,10 +210,13 @@ def build(out_path: Path) -> pd.DataFrame:
 
     meta_df = pd.DataFrame(meta_rows)
     feature_names = [
-        f"{kpi}__{feat}" for feat in COMPUTED_FEATURES for kpi in NUMERIC_KPIS
+        f"{kpi}__{feat}" for feat in COMPUTED_FEATURES for kpi in FEATURE_KPIS
     ]
     feature_df = pd.DataFrame(
         np.vstack(feature_blocks).astype(np.float32), columns=feature_names
+    )
+    feature_df = feature_df.drop(
+        columns=[f"{kpi}__zero_share" for kpi in CONSTANT_ZERO_SHARE_KPIS]
     )
     protocol_names = [
         f"{kpi}__share_{kind}"
