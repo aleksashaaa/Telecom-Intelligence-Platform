@@ -156,9 +156,9 @@ def build(out_path: Path) -> pd.DataFrame:
                         "congestion": lbl.get("congestion"),
                         "anomaly_present": lbl.get("anomaly_present") == "Yes",
                         "anomaly_exists": exists,
-                        "anomaly_type": (anom.get("type") or "none")
-                        if exists
-                        else "none",
+                        "anomaly_type": (
+                            (anom.get("type") or "none") if exists else "none"
+                        ),
                         "duration_start": dur.get("start"),
                         "duration_end": dur.get("end"),
                         "duration_len": (
