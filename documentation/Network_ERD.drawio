@@ -1,0 +1,118 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="network-erd">
+    <mxGraphModel dx="1414" dy="974" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1469" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NETWORK_DATASETS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="NETWORK_DATASETS" vertex="1">
+          <mxGeometry height="131" width="258" x="42" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_DATASETS_fields" parent="NETWORK_DATASETS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;dataset_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;name: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;dataset_version: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;source_url: VARCHAR(255)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;imported_at: DATETIME&lt;/div&gt;" vertex="1">
+          <mxGeometry height="105" width="258" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_FRAGMENTS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="NETWORK_FRAGMENTS" vertex="1">
+          <mxGeometry height="299" width="278" x="392" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_FRAGMENTS_fields" parent="NETWORK_FRAGMENTS" style="text;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;fragment_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;dataset_id: VARCHAR(20) FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;start_time: DATETIME(3)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;end_time: DATETIME(3)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;sampling_rate_hz: NUMBER(5)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;num_timesteps: NUMBER(5)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;zone: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;application: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;mobility: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;congestion: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;description: TEXT&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;file_path: VARCHAR(255)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;content_hash: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;created_when: DATETIME&lt;/div&gt;" vertex="1">
+          <mxGeometry height="273" width="278" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_PREDICTIONS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="NETWORK_PREDICTIONS" vertex="1">
+          <mxGeometry height="169" width="278" x="774" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_PREDICTIONS_fields" parent="NETWORK_PREDICTIONS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;fragment_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;model_version_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;feature_hash: VARCHAR(100) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;is_anomaly: BOOLEAN&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;anomaly_score: NUMERIC(5, 4)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;predicted_at: DATETIME&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;trigger_reason: VARCHAR(100)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="143" width="278" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="MODEL_VERSIONS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="MODEL_VERSIONS" vertex="1">
+          <mxGeometry height="188" width="258" x="1156" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="MODEL_VERSIONS_fields" parent="MODEL_VERSIONS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;model_version_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;model_id: VARCHAR(20) FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;mlflow_run_id: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;feature_version: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;feature_list: JSON&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;is_active: BOOLEAN&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;activated_at: DATETIME&lt;/div&gt;" vertex="1">
+          <mxGeometry height="162" width="258" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="ANOMALY_LABELS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="ANOMALY_LABELS" vertex="1">
+          <mxGeometry height="169" width="268" x="42" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ANOMALY_LABELS_fields" parent="ANOMALY_LABELS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;fragment_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;anomaly_exists: BOOLEAN&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;anomaly_type: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;start_step: NUMBER(5)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;end_step: NUMBER(5)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;affected_kpis: JSON&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;troubleshooting_ticket: TEXT&lt;/div&gt;" vertex="1">
+          <mxGeometry height="143" width="268" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="FRAGMENT_KPI_STATS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="FRAGMENT_KPI_STATS" vertex="1">
+          <mxGeometry height="188" width="278" x="392" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="FRAGMENT_KPI_STATS_fields" parent="FRAGMENT_KPI_STATS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;fragment_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;kpi_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;mean: NUMERIC(20, 6)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;variance: NUMERIC(30, 6)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;min_value: NUMERIC(20, 6)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;max_value: NUMERIC(20, 6)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;trend: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;periodicity: VARCHAR(100)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="162" width="278" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="DETECTED_ANOMALIES" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="DETECTED_ANOMALIES" vertex="1">
+          <mxGeometry height="243" width="278" x="774" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="DETECTED_ANOMALIES_fields" parent="DETECTED_ANOMALIES" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;anomaly_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;fragment_id: VARCHAR(20) FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;model_version_id: VARCHAR(20) FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;feature_hash: VARCHAR(100) FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;anomaly_type: VARCHAR(100) NULL&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;start_step: NUMBER(5) NULL&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;end_step: NUMBER(5) NULL&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;description: TEXT NULL&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;status: VARCHAR(50)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;detected_at: DATETIME&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;modified_when: DATETIME&lt;/div&gt;" vertex="1">
+          <mxGeometry height="217" width="278" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="MODELS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="MODELS" vertex="1">
+          <mxGeometry height="113" width="258" x="1156" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="MODELS_fields" parent="MODELS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;model_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;name: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;model_type: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;mlflow_model_name: VARCHAR(100)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="87" width="258" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_KPIS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="NETWORK_KPIS" vertex="1">
+          <mxGeometry height="151" width="278" x="392" y="765" as="geometry" />
+        </mxCell>
+        <mxCell id="NETWORK_KPIS_fields" parent="NETWORK_KPIS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;kpi_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;name: VARCHAR(100)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;data_type: VARCHAR(20)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;layer: VARCHAR(50)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;unit: VARCHAR(50)&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;description: VARCHAR(255)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="125" width="278" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="ANOMALY_AFFECTED_KPIS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="ANOMALY_AFFECTED_KPIS" vertex="1">
+          <mxGeometry height="76" width="278" x="750" y="765" as="geometry" />
+        </mxCell>
+        <mxCell id="ANOMALY_AFFECTED_KPIS_fields" parent="ANOMALY_AFFECTED_KPIS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;anomaly_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;kpi_id: VARCHAR(20) PK, FK&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="278" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="TICKETS" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="TICKETS" vertex="1">
+          <mxGeometry height="95" width="258" x="1180" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="TICKETS_fields" parent="TICKETS" style="text;strokeColor=#666666;fillColor=#f5f5f5;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#333333;" value="&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;ticket_id: VARCHAR(20) PK&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;&lt;b&gt;anomaly_id: VARCHAR(20) FK NULL&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;line-height:18px&quot;&gt;... (shared ticket module)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="69" width="258" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" edge="1" parent="1" source="NETWORK_DATASETS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;startSize=10;endSize=10;exitX=1.0;exitY=0.4667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.205;entryDx=0;entryDy=0;entryPerimeter=0;" target="NETWORK_FRAGMENTS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" edge="1" parent="1" source="NETWORK_FRAGMENTS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;startSize=10;endSize=10;exitX=1.0;exitY=0.2385;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.4222;entryDx=0;entryDy=0;entryPerimeter=0;" target="NETWORK_PREDICTIONS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" edge="1" parent="1" source="NETWORK_PREDICTIONS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;exitX=1.0;exitY=0.4259;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.3833;entryDx=0;entryDy=0;entryPerimeter=0;" target="MODEL_VERSIONS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" edge="1" parent="1" source="NETWORK_FRAGMENTS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;exitX=0.0;exitY=0.7594;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="ANOMALY_LABELS">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="176" y="269" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel4" edge="1" parent="1" source="NETWORK_FRAGMENTS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;startSize=10;endSize=10;exitX=0.4989;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4989;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="FRAGMENT_KPI_STATS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel5" edge="1" parent="1" source="FRAGMENT_KPI_STATS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;exitX=0.4989;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4989;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="NETWORK_KPIS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel6" edge="1" parent="1" source="NETWORK_PREDICTIONS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;exitX=0.4989;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4989;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="DETECTED_ANOMALIES">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel7" edge="1" parent="1" source="MODEL_VERSIONS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="MODELS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel8" edge="1" parent="1" source="DETECTED_ANOMALIES" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;startSize=10;endSize=10;exitX=0.4989;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4989;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" target="ANOMALY_AFFECTED_KPIS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel9" edge="1" parent="1" source="NETWORK_KPIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmandOne;startFill=0;endArrow=ERmany;endFill=0;startSize=10;endSize=10;exitX=1.0;exitY=0.2697;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.5328;entryDx=0;entryDy=0;entryPerimeter=0;" target="ANOMALY_AFFECTED_KPIS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel10" edge="1" parent="1" source="DETECTED_ANOMALIES" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERzeroToOne;startFill=0;endArrow=ERmany;endFill=0;startSize=10;endSize=10;exitX=1.0;exitY=0.5064;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.4276;entryDx=0;entryDy=0;entryPerimeter=0;" target="TICKETS">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1104" y="577.1" />
+              <mxPoint x="1104" y="710.6" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
