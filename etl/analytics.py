@@ -16,7 +16,12 @@ import pandas as pd
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-from .config import FEATURE_SCHEMA_VERSION, MODEL_FEATURE_COLUMNS, FEATURE_TABLE_COLUMNS
+from .config import (
+    FEATURE_COLUMNS_AFTER_EDA,
+    FEATURE_SCHEMA_VERSION,
+    FEATURE_TABLE_COLUMNS,
+    MODEL_FEATURE_COLUMNS,
+)
 from .issues import IssueCollector
 from ml.feature_hash import add_feature_hash
 
@@ -145,7 +150,9 @@ def build_analytics(
     features["target_churn"] = frame["target_churn"].astype("Int64")
     features["feature_schema_version"] = FEATURE_SCHEMA_VERSION
     features["updated_at"] = frame["updated_at"]
-    features = add_feature_hash(features, MODEL_FEATURE_COLUMNS)
+    # The table keeps all 29 candidates, but the hash covers only the 27 model
+    # inputs so changes to excluded columns do not trigger re-prediction.
+    features = add_feature_hash(features, FEATURE_COLUMNS_AFTER_EDA)
     features = features[FEATURE_TABLE_COLUMNS]
 
     return AnalyticsFrames(
