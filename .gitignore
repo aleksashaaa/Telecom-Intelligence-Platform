@@ -5,9 +5,16 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 data/processed/
+data/network/
 mlruns/
 ml/artifacts/
 ~$*.xlsx
 *.log
 data/TelecomTS/
+
+.virtual_documents/
+.ruff_cache/
+
+
+telecom_key.pem
 tests/

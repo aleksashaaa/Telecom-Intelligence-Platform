@@ -1,1 +1,1 @@
-"""Customer analytics ETL package."""
+"""ETL package: shared helpers plus domain-specific pipelines."""

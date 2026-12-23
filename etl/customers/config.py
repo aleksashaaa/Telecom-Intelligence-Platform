@@ -1,13 +1,13 @@
-"""Project-wide constants for the customer ETL pipeline."""
+"""Customer ETL constants: source files, columns, products, and features."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from etl.shared.config import PROJECT_ROOT
+
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data" / "customer_raw"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
-SQL_DIR = PROJECT_ROOT / "sql"
 
 RAW_FILES = {
     "customers": "Telco_customer_churn.xlsx",

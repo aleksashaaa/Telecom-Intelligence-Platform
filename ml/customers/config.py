@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ARTIFACT_DIR = PROJECT_ROOT / "ml" / "artifacts"
 SPLITS_DIR = PROJECT_ROOT / "data" / "processed" / "splits"
 MODEL_PATH = ARTIFACT_DIR / "churn_model.pkl"
@@ -17,12 +16,6 @@ MODEL_NAME = "Telco Churn Model"
 MLFLOW_MODEL_NAME = "telco_churn"
 MLFLOW_EXPERIMENT = "telco_churn"
 
-
-def mlflow_tracking_uri() -> str:
-    from dotenv import load_dotenv
-
-    load_dotenv(PROJECT_ROOT / ".env")
-    return os.getenv("MLFLOW_TRACKING_URI", (PROJECT_ROOT / "mlruns").as_uri())
 
 
 TARGET_COLUMN = "target_churn"

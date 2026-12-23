@@ -98,3 +98,102 @@ LEFT JOIN ml.churn_prediction_history h
       AND h.model_version_id = p.model_version_id
       AND h.feature_hash = p.feature_hash
 WHERE h.prediction_id IS NULL;
+
+-- --------------------------------------------------------------------------
+-- network metadata and predictions
+-- --------------------------------------------------------------------------
+
+\echo '=== Network row counts ==='
+SELECT 'network.datasets' AS object, count(*) FROM network.datasets
+UNION ALL SELECT 'network.source_files', count(*) FROM network.source_files
+UNION ALL SELECT 'network.fragments', count(*) FROM network.fragments
+UNION ALL SELECT 'network.fragment_predictions', count(*) FROM network.fragment_predictions
+UNION ALL SELECT 'network.fragment_prediction_history', count(*) FROM network.fragment_prediction_history
+UNION ALL SELECT 'network.prediction_runs', count(*) FROM network.prediction_runs
+UNION ALL SELECT 'network.prediction_run_items', count(*) FROM network.prediction_run_items
+ORDER BY object;
+
+\echo '=== Network source_files invalid split (must be empty) ==='
+SELECT file_path, split
+FROM network.source_files
+WHERE split NOT IN ('train', 'validation', 'test');
+
+\echo '=== Network source_files in several splits (must be empty) ==='
+SELECT file_path, count(DISTINCT split) AS splits
+FROM network.source_files
+GROUP BY file_path
+HAVING count(DISTINCT split) > 1;
+
+\echo '=== Network source_files window counts vs fragments (must be empty) ==='
+SELECT sf.file_path, sf.n_windows, count(f.fragment_id) AS loaded_windows
+FROM network.source_files sf
+LEFT JOIN network.fragments f ON f.file_path = sf.file_path
+GROUP BY sf.file_path, sf.n_windows
+HAVING sf.n_windows <> count(f.fragment_id);
+
+\echo '=== Network fragments without dataset or source file (must be empty) ==='
+SELECT f.fragment_id
+FROM network.fragments f
+LEFT JOIN network.datasets d ON d.dataset_id = f.dataset_id
+LEFT JOIN network.source_files sf ON sf.file_path = f.file_path
+WHERE d.dataset_id IS NULL
+   OR sf.file_path IS NULL;
+
+\echo '=== Network source_files without dataset (must be empty) ==='
+SELECT sf.file_path
+FROM network.source_files sf
+LEFT JOIN network.datasets d ON d.dataset_id = sf.dataset_id
+WHERE d.dataset_id IS NULL;
+
+\echo '=== Network fragments invalid time window (must be empty) ==='
+SELECT fragment_id, start_time, end_time, sampling_rate_hz, num_timesteps
+FROM network.fragments
+WHERE end_time < start_time
+   OR sampling_rate_hz <= 0
+   OR num_timesteps <= 0;
+
+\echo '=== Network prediction tables missing references (must be empty) ==='
+SELECT 'fragment_predictions' AS source, p.fragment_id AS identifier
+FROM network.fragment_predictions p
+LEFT JOIN network.fragments f ON f.fragment_id = p.fragment_id
+LEFT JOIN ml.model_versions mv ON mv.model_version_id = p.model_version_id
+WHERE f.fragment_id IS NULL OR mv.model_version_id IS NULL
+UNION ALL
+SELECT 'fragment_prediction_history', h.prediction_id::text
+FROM network.fragment_prediction_history h
+LEFT JOIN network.fragments f ON f.fragment_id = h.fragment_id
+LEFT JOIN ml.model_versions mv ON mv.model_version_id = h.model_version_id
+LEFT JOIN network.prediction_runs r ON r.run_id = h.run_id
+WHERE f.fragment_id IS NULL
+   OR mv.model_version_id IS NULL
+   OR r.run_id IS NULL
+UNION ALL
+SELECT 'prediction_run_items', i.run_id::text || ':' || i.fragment_id
+FROM network.prediction_run_items i
+LEFT JOIN network.prediction_runs r ON r.run_id = i.run_id
+LEFT JOIN network.fragments f ON f.fragment_id = i.fragment_id
+WHERE r.run_id IS NULL OR f.fragment_id IS NULL;
+
+\echo '=== Network prediction decision vs threshold (must be empty) ==='
+SELECT 'fragment_predictions' AS source, fragment_id
+FROM network.fragment_predictions
+WHERE is_anomaly IS DISTINCT FROM (anomaly_score >= threshold)
+UNION ALL
+SELECT 'fragment_prediction_history', prediction_id::text
+FROM network.fragment_prediction_history
+WHERE is_anomaly IS DISTINCT FROM (anomaly_score >= threshold);
+
+\echo '=== Network current prediction not present in history (must be empty) ==='
+SELECT p.fragment_id
+FROM network.fragment_predictions p
+LEFT JOIN network.fragment_prediction_history h
+       ON h.fragment_id = p.fragment_id
+      AND h.model_version_id = p.model_version_id
+      AND h.feature_schema_version = p.feature_schema_version
+WHERE h.prediction_id IS NULL;
+
+\echo '=== Network finished prediction runs counter mismatch (must be empty) ==='
+SELECT run_id, status, total_fragments, processed, skipped, failed
+FROM network.prediction_runs
+WHERE status <> 'running'
+  AND processed + skipped + failed <> total_fragments;

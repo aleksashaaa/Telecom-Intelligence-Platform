@@ -3,17 +3,17 @@
 Examples
 --------
 Dry run (no database), write CSV previews:
-    python -m etl.run --dry-run
+    python -m etl.customers.run --dry-run
 
 Initialise schema and seed, then load everything:
-    python -m etl.run --create-db --init-db --full
+    python -m etl.customers.run --create-db --init-db --full
 
 Process changes registered in core.data_change_log:
-    python -m etl.run --incremental
+    python -m etl.customers.run --incremental
 
 Simulate an application edit and process it:
-    python -m etl.run --simulate-change
-    python -m etl.run --incremental
+    python -m etl.customers.run --simulate-change
+    python -m etl.customers.run --incremental
 """
 
 from __future__ import annotations
@@ -27,13 +27,13 @@ from pathlib import Path
 
 from .analytics import build_analytics, check_analytics, rebuild_analytics
 from .config import DEFAULT_DATA_DIR, DEFAULT_OUTPUT_DIR, RAW_FILES
-from .db import (
+from etl.shared.db import (
     create_database_if_missing,
     get_engine,
     init_schema,
     resolve_database_url,
 )
-from .issues import IssueCollector
+from etl.shared.issues import IssueCollector
 from .load import (
     create_batch,
     fetch_pending_changes,

@@ -11,6 +11,7 @@ CREATE SCHEMA IF NOT EXISTS staging;
 CREATE SCHEMA IF NOT EXISTS core;
 CREATE SCHEMA IF NOT EXISTS analytics;
 CREATE SCHEMA IF NOT EXISTS ml;
+CREATE SCHEMA IF NOT EXISTS network;
 
 
 -- --------------------------------------------------------------------------
@@ -469,3 +470,159 @@ CREATE TABLE IF NOT EXISTS ml.prediction_run_items (
 -- Retry of failed items inside a run.
 CREATE INDEX IF NOT EXISTS ix_prediction_run_items_status
     ON ml.prediction_run_items (run_id, status);
+
+
+-- --------------------------------------------------------------------------
+-- network: TelecomTS metadata and prediction layer
+-- --------------------------------------------------------------------------
+--
+-- Features (187), labels, and splits live in parquet files
+-- (data/network/telecomts_chunks.parquet, data/network/splits/*.parquet).
+-- PostgreSQL stores dataset provenance, windows metadata, and predictions.
+-- The shared model registry is ml.models / ml.model_versions.
+
+CREATE TABLE IF NOT EXISTS network.datasets (
+    dataset_id       VARCHAR(100) PRIMARY KEY,
+    name             VARCHAR(200) NOT NULL,
+    dataset_version  VARCHAR(100) NOT NULL,
+    source_url       TEXT,
+    metadata         JSONB NOT NULL DEFAULT '{}'::jsonb,
+    imported_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS network.source_files (
+    file_path       VARCHAR(255) PRIMARY KEY,
+    dataset_id      VARCHAR(100) NOT NULL
+                    REFERENCES network.datasets(dataset_id) ON DELETE CASCADE,
+    scenario        VARCHAR(150),
+    sha256          CHAR(64) NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+    n_windows       INTEGER NOT NULL CHECK (n_windows >= 0),
+    split           VARCHAR(12) NOT NULL
+                    CHECK (split IN ('train', 'validation', 'test')),
+    split_seed      INTEGER NOT NULL,
+    imported_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_network_source_files_dataset
+    ON network.source_files (dataset_id);
+CREATE INDEX IF NOT EXISTS ix_network_source_files_split
+    ON network.source_files (split);
+
+CREATE TABLE IF NOT EXISTS network.fragments (
+    fragment_id       VARCHAR(120) PRIMARY KEY,
+    dataset_id        VARCHAR(100) NOT NULL
+                      REFERENCES network.datasets(dataset_id) ON DELETE CASCADE,
+    file_path         VARCHAR(255) NOT NULL
+                      REFERENCES network.source_files(file_path) ON DELETE CASCADE,
+    chunk_index       INTEGER NOT NULL CHECK (chunk_index >= 0),
+    start_time        TIMESTAMPTZ NOT NULL,
+    end_time          TIMESTAMPTZ NOT NULL,
+    sampling_rate_hz  SMALLINT NOT NULL CHECK (sampling_rate_hz > 0),
+    num_timesteps     SMALLINT NOT NULL CHECK (num_timesteps > 0),
+    application       VARCHAR(100),
+    zone              VARCHAR(100),
+    mobility          VARCHAR(100),
+    congestion        VARCHAR(100),
+    created_when      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_network_fragments_file_chunk UNIQUE (file_path, chunk_index),
+    CONSTRAINT ck_network_fragments_period CHECK (end_time >= start_time)
+);
+
+-- The UNIQUE (file_path, chunk_index) index already serves file_path lookups.
+CREATE INDEX IF NOT EXISTS ix_network_fragments_start_time
+    ON network.fragments (start_time);
+CREATE INDEX IF NOT EXISTS ix_network_fragments_dataset
+    ON network.fragments (dataset_id);
+
+CREATE TABLE IF NOT EXISTS network.prediction_runs (
+    run_id           UUID PRIMARY KEY,
+    model_version_id VARCHAR(50) NOT NULL
+                     REFERENCES ml.model_versions(model_version_id),
+    started_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at      TIMESTAMPTZ,
+    status           VARCHAR(10) NOT NULL DEFAULT 'running'
+                     CHECK (status IN ('running', 'success', 'partial', 'failed')),
+    total_fragments  INTEGER NOT NULL DEFAULT 0 CHECK (total_fragments >= 0),
+    processed        INTEGER NOT NULL DEFAULT 0 CHECK (processed >= 0),
+    skipped          INTEGER NOT NULL DEFAULT 0 CHECK (skipped >= 0),
+    failed           INTEGER NOT NULL DEFAULT 0 CHECK (failed >= 0),
+    triggered_by     VARCHAR(100),
+    notes            TEXT
+);
+
+CREATE INDEX IF NOT EXISTS ix_network_prediction_runs_model
+    ON network.prediction_runs (model_version_id);
+CREATE INDEX IF NOT EXISTS ix_network_prediction_runs_started
+    ON network.prediction_runs (started_at DESC);
+
+CREATE TABLE IF NOT EXISTS network.fragment_predictions (
+    fragment_id             VARCHAR(120) PRIMARY KEY
+                            REFERENCES network.fragments(fragment_id) ON DELETE CASCADE,
+    model_version_id        VARCHAR(50) NOT NULL
+                            REFERENCES ml.model_versions(model_version_id),
+    anomaly_score           NUMERIC(6, 5) NOT NULL
+                            CHECK (anomaly_score BETWEEN 0 AND 1),
+    is_anomaly              BOOLEAN NOT NULL,
+    threshold               NUMERIC(6, 5) NOT NULL
+                            CHECK (threshold BETWEEN 0 AND 1),
+    trigger_reason          VARCHAR(30) NOT NULL
+                            CHECK (trigger_reason IN
+                                   ('initial', 'feature_schema_changed',
+                                    'new_model_version', 'manual')),
+    feature_schema_version  VARCHAR(20) NOT NULL,
+    preprocessing_version   VARCHAR(50),
+    predicted_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_network_fragment_predictions_model
+    ON network.fragment_predictions (model_version_id);
+CREATE INDEX IF NOT EXISTS ix_network_fragment_predictions_predicted_at
+    ON network.fragment_predictions (predicted_at DESC);
+
+CREATE TABLE IF NOT EXISTS network.fragment_prediction_history (
+    prediction_id           BIGSERIAL PRIMARY KEY,
+    run_id                  UUID NOT NULL
+                            REFERENCES network.prediction_runs(run_id) ON DELETE CASCADE,
+    fragment_id             VARCHAR(120) NOT NULL
+                            REFERENCES network.fragments(fragment_id) ON DELETE CASCADE,
+    model_version_id        VARCHAR(50) NOT NULL
+                            REFERENCES ml.model_versions(model_version_id),
+    anomaly_score           NUMERIC(6, 5) NOT NULL
+                            CHECK (anomaly_score BETWEEN 0 AND 1),
+    is_anomaly              BOOLEAN NOT NULL,
+    threshold               NUMERIC(6, 5) NOT NULL
+                            CHECK (threshold BETWEEN 0 AND 1),
+    trigger_reason          VARCHAR(30) NOT NULL
+                            CHECK (trigger_reason IN
+                                   ('initial', 'feature_schema_changed',
+                                    'new_model_version', 'manual')),
+    feature_schema_version  VARCHAR(20) NOT NULL,
+    preprocessing_version   VARCHAR(50),
+    predicted_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_network_prediction_history_input UNIQUE
+        (fragment_id, model_version_id, feature_schema_version)
+);
+
+CREATE INDEX IF NOT EXISTS ix_network_prediction_history_fragment_time
+    ON network.fragment_prediction_history (fragment_id, predicted_at DESC);
+CREATE INDEX IF NOT EXISTS ix_network_prediction_history_run
+    ON network.fragment_prediction_history (run_id);
+
+CREATE TABLE IF NOT EXISTS network.prediction_run_items (
+    run_id          UUID NOT NULL
+                    REFERENCES network.prediction_runs(run_id) ON DELETE CASCADE,
+    fragment_id     VARCHAR(120) NOT NULL
+                    REFERENCES network.fragments(fragment_id) ON DELETE CASCADE,
+    status          VARCHAR(10) NOT NULL
+                    CHECK (status IN ('success', 'skipped', 'failed')),
+    trigger_reason  VARCHAR(30)
+                    CHECK (trigger_reason IS NULL OR trigger_reason IN
+                           ('initial', 'feature_schema_changed',
+                            'new_model_version', 'manual')),
+    error_message   TEXT,
+    processed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (run_id, fragment_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_network_prediction_run_items_status
+    ON network.prediction_run_items (run_id, status);

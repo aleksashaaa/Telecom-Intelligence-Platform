@@ -72,20 +72,45 @@ documentation/                  Project notes and architecture diagrams
 docker/                         MLflow server image
 docker-compose.yml              MLflow server and its metadata database
 etl/
-  pipeline.py                   Read, clean, and normalize source files
-  analytics.py                  Build customer analytics and churn features
-  load.py                       Load tables and process change events
-  run.py                        Run ETL commands
-  db.py                         Database connections and setup helpers
-  issues.py                     Data quality issue collection
-  config.py                     Source columns, products, prices, and features
+  shared/
+    db.py                       Database connections and setup helpers
+    load.py                     Generic insert/upsert helpers
+    issues.py                   Data quality issue collection
+    config.py                   Project paths shared by all domains
+  customers/
+    pipeline.py                 Read, clean, and normalize source files
+    analytics.py                Build customer analytics and churn features
+    load.py                     Load core tables and process change events
+    run.py                      Run customer ETL commands
+    config.py                   Source columns, products, prices, and features
+  network/
+    config.py                   Network parquet contract and dataset constants
+    pipeline.py                 Read/validate parquet/splits, build metadata frames
+    load.py                     Upsert network metadata tables
+    run.py                      Run network metadata ETL commands
+    README.md                   Network ETL overview
 ml/
-  split.py                      Create train, validation, and test data
-  train.py                      Tune, compare, and train churn models
-  batch_predict.py              Create customer churn predictions
-  promote.py                    Promote a model to champion
-  sync_registry.py              Sync model versions with PostgreSQL
-  feature_hash.py               Hash features to detect changed inputs
+  shared/
+    feature_hash.py             Hash features to detect changed inputs
+    sync_registry.py            Sync model versions with PostgreSQL
+    mlflow.py                   MLflow tracking URI and alias helpers
+  customers/
+    README.md                   Plain-language customer ML overview
+    split.py                    Create customer train, validation, and test data
+    train.py                    Tune, compare, and train churn models
+    batch_predict.py            Create customer churn predictions
+    promote.py                  Promote a model to champion
+    config.py                   Shared churn model settings
+  network/
+    README.md                   Plain-language network ML overview
+    config.py                   Shared network model settings and feature contract
+    build_dataset.py            Build the TelecomTS window feature table
+    split.py                    Write/verify file-grouped TelecomTS splits
+    cv.py                       Grouped CV folds and leakage checks
+    train.py                    Tune, train, and register the anomaly model
+    evaluate_test.py            One-off test evaluation report
+    promote.py                  Promote a model to champion
+    batch_predict.py            Score parquet features into prediction tables
 sql/
   01_schema.sql                 Create database schemas and tables
   02_seed.sql                   Add lookup data and product prices
@@ -95,6 +120,10 @@ notebooks/customers/
   02_pricing_regression.ipynb   Estimate monthly service prices
   03_ml_eda.ipynb               Explore model features
   04_model_training.ipynb       Tune models and compare ROC/PR curves
+notebooks/network/
+  01_eda_network.ipynb          Explore local TelecomTS windows and parquet features
+  02_ml_eda.ipynb               Explore the grouped train split
+  03_model_training.ipynb       Inspect grouped CV, threshold, and validation errors
 ```
 
 ## Quick start
@@ -107,10 +136,10 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 
 # Create the database and tables.
-python -m etl.run --create-db --init-db
+python -m etl.customers.run --create-db --init-db
 
 # Load the source data.
-python -m etl.run --full
+python -m etl.customers.run --full
 
 # Check the loaded data.
 psql -U postgres -d telecom_intelligence -f sql/03_checks.sql
@@ -119,7 +148,7 @@ psql -U postgres -d telecom_intelligence -f sql/03_checks.sql
 You can test the data cleaning step without a database:
 
 ```powershell
-python -m etl.run --dry-run
+python -m etl.customers.run --dry-run
 ```
 
 The dry run writes cleaned files to `data/processed/`.
@@ -132,8 +161,8 @@ The source files are a static snapshot. The project can simulate a later
 customer change:
 
 ```powershell
-python -m etl.run --simulate-change <customer_id>
-python -m etl.run --incremental
+python -m etl.customers.run --simulate-change <customer_id>
+python -m etl.customers.run --incremental
 ```
 
 The first command adds a pending row to `core.data_change_log`. The second
@@ -194,7 +223,7 @@ each service:
 4. It rounds the results and saves them to
    `data/processed/pricing_coefficients.json`.
 
-The reviewed prices are also listed in `etl/config.py` and `sql/02_seed.sql`.
+The reviewed prices are also listed in `etl/customers/config.py` and `sql/02_seed.sql`.
 ETL uses these values to seed `core.product_catalog` and to create each
 customer's service instances. `monthly_adjustments` is the monthly charge minus
 the estimated prices of active services. It can include discounts and
@@ -209,11 +238,11 @@ this dataset. The estimates are not official prices.
 Create the data splits, then run training:
 
 ```powershell
-python -m ml.split
-python -m ml.train
+python -m ml.customers.split
+python -m ml.customers.train
 ```
 
-`ml.split` reads `analytics.customer_churn_features` and creates stratified
+`ml.customers.split` reads `analytics.customer_churn_features` and creates stratified
 70/15/15 train, validation, and test files in `data/processed/splits/`.
 Customers with a `NULL` churn target are left out of supervised training.
 
@@ -276,14 +305,14 @@ docker compose down
 Run batch predictions using the current champion:
 
 ```powershell
-python -m ml.batch_predict
+python -m ml.customers.batch_predict
 ```
 
 Review a candidate before making it the champion. Replace the example value
 with its model version ID:
 
 ```powershell
-python -m ml.promote --version churn_model-20261210120000-abcdef
+python -m ml.customers.promote --version churn_model-20261210120000-abcdef
 ```
 
 ### Batch prediction behavior
@@ -298,7 +327,7 @@ The job keeps current predictions as well as prediction history. Failed
 customers are recorded with their run, so they can be retried later:
 
 ```powershell
-python -m ml.batch_predict --retry-run <run_uuid>
+python -m ml.customers.batch_predict --retry-run <run_uuid>
 ```
 
 By default, the job is marked as started by a CSR (`--triggered-by csr`).
@@ -320,11 +349,49 @@ These fields are deliberately not model inputs:
 - `CLTV`: its source and calculation time are not confirmed.
 - `satisfaction_score`: use it only if it is known at prediction time.
 
-`ml.split` creates the stratified train/validation/test files. During model
+`ml.customers.split` creates the stratified train/validation/test files. During model
 training, each pipeline fits imputation, encoding, and scaling using only its
 training fold. 
 
 ## Network analytics data
 
-`data/TelecomTS/` contains the network time-series data used for exploring
-network KPIs and unusual patterns. 
+`data/TelecomTS/` contains the local network time-series data used for
+exploring network KPIs and unusual patterns: 33 `chunked.jsonl` files across 11
+scenarios. The EDA notebook reads these local files and
+`data/network/telecomts_chunks.parquet`; it does not download from HuggingFace.
+
+`ml/network/build_dataset.py` converts the 128-point raw windows into
+`data/network/telecomts_chunks.parquet` (32,000 rows × 204 columns: 17
+metadata/target columns and 187 numeric features). `ml/network/split.py`
+writes file-grouped `data/network/splits/{train,validation,test}.parquet`.
+
+Features, labels, and splits stay in parquet. PostgreSQL stores network
+metadata (`network.datasets`, `network.source_files`, `network.fragments`), the
+prediction layer (`network.fragment_predictions`,
+`network.fragment_prediction_history`, `network.prediction_runs`,
+`network.prediction_run_items`), and the shared `ml.models` /
+`ml.model_versions` registry. The five legacy feature, label, and KPI dictionary
+tables are not part of the design. See `documentation/network_erd.md`,
+`documentation/network_etl_plan.md`, and `documentation/network_ml_plan.md`.
+
+```powershell
+# Validate parquet/splits and write dry-run previews (no database)
+python -m etl.network.run --dry-run
+
+# Load network metadata into PostgreSQL
+python -m etl.network.run --create-db --init-db --full
+
+# Train the anomaly model (train/validation only), audit test separately
+python -m ml.network.train
+python -m ml.network.evaluate_test --version <model_version_id>
+python -m ml.network.promote --version <model_version_id>
+
+# Batch prediction from parquet features
+python -m ml.network.batch_predict
+```
+
+The metadata loader validates the 204-column parquet contract, window timing,
+labels/duration/affected-KPI consistency, and split coverage before writing;
+critical issues block the load. `ml.network.train` uses whole-file grouped
+cross-validation, selects by validation PR-AUC, and picks the threshold on
+validation (max recall at FPR <= 0.01 with max-F1 fallback).
