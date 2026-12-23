@@ -1,11 +1,61 @@
-# MLflow Tracking Server for the churn model.
+# Telecom Intelligence Platform - Local Development Stack
 #
-# The server uses PostgreSQL as the backend store and a named volume as the
-# artifact store . Start with:
+# Services:
+#   - postgres: Main application database (port 5432)
+#   - backend: FastAPI server (port 8000)
+#   - mlflow-db: MLflow backend PostgreSQL (internal)
+#   - mlflow: MLflow Tracking Server (port 5000)
+#
+# Start with:
 #   docker compose up -d
-# Then point .env at http://localhost:5000.
+#
+# Stop with:
+#   docker compose down
+#
+# View logs:
+#   docker compose logs -f [service_name]
 
 services:
+  # Main application database
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-telecom_intelligence}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - telecom-net
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@postgres:5432/telecom_intelligence
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+    networks:
+      - telecom-net
+
+  # MLflow backend database
   mlflow-db:
     image: postgres:16-alpine
     environment:
@@ -19,11 +69,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - telecom-net
 
+  # MLflow Tracking Server
   mlflow:
     build:
       context: .
-      dockerfile: docker/mlflow/Dockerfile
+      dockerfile: ml/Dockerfile
     depends_on:
       mlflow-db:
         condition: service_healthy
@@ -42,7 +95,14 @@ services:
       - "5000:5000"
     volumes:
       - mlflow_artifacts:/mlartifacts
+    networks:
+      - telecom-net
 
 volumes:
+  postgres_data:
   mlflow_db_data:
   mlflow_artifacts:
+
+networks:
+  telecom-net:
+    driver: bridge
