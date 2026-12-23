@@ -109,11 +109,3 @@ from ml.shared.mlflow import mlflow_tracking_uri, set_mlflow_alias
 mlflow.set_tracking_uri(mlflow_tracking_uri())
 set_mlflow_alias("telco_churn", "champion", "3")
 ```
-
-## Boundaries
-
-- Keep reusable, model-agnostic infrastructure here.
-- Keep domain constants, feature schemas, training logic, and artifact paths in
-  `ml/customers` or `ml/network`.
-- Do not add customer/network defaults (`model_id`, model names, feature
-  versions) as implicit constants in this package.

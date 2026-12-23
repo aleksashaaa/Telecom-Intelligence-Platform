@@ -29,11 +29,3 @@ with engine.begin() as conn:
 1000 rows. `insert_df` converts DataFrame values with `to_py` and serializes
 columns listed in `json_columns` as JSON. `upsert_df` updates all non-conflict
 columns unless they are listed in `exclude_from_update`.
-
-## Boundaries
-
-- Keep reusable, domain-agnostic infrastructure here.
-- Keep domain constants, transformations, table loaders, and CLIs in
-  `etl/customers` or `etl/network`.
-- Do not add customer- or network-specific defaults or table names to this
-  package.

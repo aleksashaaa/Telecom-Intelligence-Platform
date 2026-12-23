@@ -109,9 +109,6 @@ Planned model behavior:
 
 ---
 
-## 5. Does network data need ETL?
-
-**Yes, it does.** It just looks different from the customer ETL.
 
 ### Customer ETL
 

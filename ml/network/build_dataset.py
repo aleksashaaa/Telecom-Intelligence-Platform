@@ -24,9 +24,6 @@ Shipped `variance` is omitted because `std` is computed with ddof=1 and matches
 sqrt(variance) from the same 128 raw values. The constant zero-share columns
 for RSRP, UL_NPRB and UL_SNR are omitted. `anomaly_exists`, `anomaly_type`,
 `file`, `scenario`, timing and context columns are metadata, not model features;
-`split` was dropped because it equals the target folder and is not a train/test
-split. For inference use only the numeric feature columns (`*__mean`,
-`*__std`, ..., protocol shares).
 
 Waveforms are not stored in the parquet. Use `file` + `chunk` (or
 `fragment_id`) to reload the raw 128 steps from the matching `chunked.jsonl`

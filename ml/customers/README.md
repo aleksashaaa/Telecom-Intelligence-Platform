@@ -1,9 +1,5 @@
 # Customer ML (churn) — what it does today
 
-This document is a short, plain-language explanation of the customer machine
-learning flow. For the detailed version with line references and diagrams, see
-[`customers_architecture.md`](../../documentation/customers_architecture.md).
-
 ---
 
 ## 1. Task
