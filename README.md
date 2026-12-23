@@ -83,7 +83,12 @@ etl/
     load.py                     Load core tables and process change events
     run.py                      Run customer ETL commands
     config.py                   Source columns, products, prices, and features
-  network/                      Network ETL package (loader not implemented yet)
+  network/
+    config.py                   Network parquet contract and dataset constants
+    pipeline.py                 Read/validate parquet/splits, build metadata frames
+    load.py                     Upsert network metadata tables
+    run.py                      Run network metadata ETL commands
+    README.md                   Network ETL overview
 ml/
   shared/
     feature_hash.py             Hash features to detect changed inputs
@@ -98,8 +103,14 @@ ml/
     config.py                   Shared churn model settings
   network/
     README.md                   Plain-language network ML overview
+    config.py                   Shared network model settings and feature contract
     build_dataset.py            Build the TelecomTS window feature table
-    create_splits.py            Create file-grouped TelecomTS splits
+    split.py                    Write/verify file-grouped TelecomTS splits
+    cv.py                       Grouped CV folds and leakage checks
+    train.py                    Tune, train, and register the anomaly model
+    evaluate_test.py            One-off test evaluation report
+    promote.py                  Promote a model to champion
+    batch_predict.py            Score parquet features into prediction tables
 sql/
   01_schema.sql                 Create database schemas and tables
   02_seed.sql                   Add lookup data and product prices
@@ -109,6 +120,10 @@ notebooks/customers/
   02_pricing_regression.ipynb   Estimate monthly service prices
   03_ml_eda.ipynb               Explore model features
   04_model_training.ipynb       Tune models and compare ROC/PR curves
+notebooks/network/
+  01_eda_network.ipynb          Explore local TelecomTS windows and parquet features
+  02_ml_eda.ipynb               Explore the grouped train split
+  03_model_training.ipynb       Inspect grouped CV, threshold, and validation errors
 ```
 
 ## Quick start
@@ -340,5 +355,43 @@ training fold.
 
 ## Network analytics data
 
-`data/TelecomTS/` contains the network time-series data used for exploring
-network KPIs and unusual patterns. 
+`data/TelecomTS/` contains the local network time-series data used for
+exploring network KPIs and unusual patterns: 33 `chunked.jsonl` files across 11
+scenarios. The EDA notebook reads these local files and
+`data/network/telecomts_chunks.parquet`; it does not download from HuggingFace.
+
+`ml/network/build_dataset.py` converts the 128-point raw windows into
+`data/network/telecomts_chunks.parquet` (32,000 rows × 204 columns: 17
+metadata/target columns and 187 numeric features). `ml/network/split.py`
+writes file-grouped `data/network/splits/{train,validation,test}.parquet`.
+
+Features, labels, and splits stay in parquet. PostgreSQL stores network
+metadata (`network.datasets`, `network.source_files`, `network.fragments`), the
+prediction layer (`network.fragment_predictions`,
+`network.fragment_prediction_history`, `network.prediction_runs`,
+`network.prediction_run_items`), and the shared `ml.models` /
+`ml.model_versions` registry. The five legacy feature, label, and KPI dictionary
+tables are not part of the design. See `documentation/network_erd.md`,
+`documentation/network_etl_plan.md`, and `documentation/network_ml_plan.md`.
+
+```powershell
+# Validate parquet/splits and write dry-run previews (no database)
+python -m etl.network.run --dry-run
+
+# Load network metadata into PostgreSQL
+python -m etl.network.run --create-db --init-db --full
+
+# Train the anomaly model (train/validation only), audit test separately
+python -m ml.network.train
+python -m ml.network.evaluate_test --version <model_version_id>
+python -m ml.network.promote --version <model_version_id>
+
+# Batch prediction from parquet features
+python -m ml.network.batch_predict
+```
+
+The metadata loader validates the 204-column parquet contract, window timing,
+labels/duration/affected-KPI consistency, and split coverage before writing;
+critical issues block the load. `ml.network.train` uses whole-file grouped
+cross-validation, selects by validation PR-AUC, and picks the threshold on
+validation (max recall at FPR <= 0.01 with max-F1 fallback).

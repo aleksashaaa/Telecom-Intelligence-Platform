@@ -57,7 +57,13 @@ def insert_df(conn: Connection, table: str, frame: pd.DataFrame, json_columns: t
     return len(rows)
 
 
-def upsert_df(conn: Connection, table: str, frame: pd.DataFrame, conflict_columns: list[str], exclude_from_update: tuple[str, ...] = (),
+def upsert_df(
+    conn: Connection,
+    table: str,
+    frame: pd.DataFrame,
+    conflict_columns: list[str],
+    exclude_from_update: tuple[str, ...] = (),
+    json_columns: tuple[str, ...] = (),
 ) -> int:
     if frame.empty:
         return 0
@@ -80,8 +86,12 @@ def upsert_df(conn: Connection, table: str, frame: pd.DataFrame, conflict_column
         f"INSERT INTO {table} ({column_sql}) VALUES %s "
         f"ON CONFLICT ({conflict_sql}) {action}"
     )
+    json_columns_set = set(json_columns)
     rows = [
-        tuple(to_py(value) for value in row)
+        tuple(
+            Json(value) if column in json_columns_set else to_py(value)
+            for column, value in zip(columns, row)
+        )
         for row in frame.itertuples(index=False, name=None)
     ]
     with conn.connection.cursor() as cursor:

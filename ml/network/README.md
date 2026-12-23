@@ -21,173 +21,126 @@ anomaly** in the network.
 - Windows **overlap** by about 75%. Adjacent rows are not independent examples;
   they are slices of the same time interval.
 - Therefore rows must not be randomly split into train/test — that would leak
-  data. The split must be done **by source file**: all windows from one file go
-  to exactly one split.
-- The raw 128-point series are not stored in the parquet file. They can always
-  be reconstructed from the file name and window index (`file` + `chunk`).
+  data. The split is done **by source file**: all windows from one file go to
+  exactly one split/fold.
+- The raw 128-point series are not stored in the parquet file. They can be
+  reconstructed from the file name and window index (`file` + `chunk`).
 - Metadata (`scenario`, `file`, `application`, `zone`, `mobility`,
   `congestion`) and anomaly descriptions (`anomaly_type`, duration, affected
-  KPIs) **are not model features**. They are used for analysis and validation,
-  not training, otherwise the model would see the answer.
+  KPIs) **are not model features**. They are excluded from `X` and used only for
+  analysis and validation.
+- The split is file-grouped (random with seed 42), not chronological: synthetic
+  timestamps overlap across files, so the split checks leakage from overlapping
+  windows, not future-time generalization.
 
 ---
 
-## 3. What exists in the current branch
+## 3. Storage contract
 
-Network ML is currently at the stage of **dataset preparation, splits, and
-EDA**. Model training, the registry, and batch prediction are not part of the
-current working tree yet.
+Features (187), labels, and splits stay in parquet:
 
-### 3.1 Dataset build
+- `data/network/telecomts_chunks.parquet` — 32,000 rows × 204 columns
+  (17 metadata/target columns + 187 numeric features);
+- `data/network/splits/{train,validation,test}.parquet` — file-grouped splits
+  (23 / 5 / 5 files; 21,665 / 3,782 / 6,553 rows).
 
-File: `ml/network/build_dataset.py`.
+PostgreSQL stores:
 
-What it does:
+- metadata in `network.datasets`, `network.source_files`, `network.fragments`
+  (loaded by `python -m etl.network.run --full`);
+- prediction layer in `network.prediction_runs`, `network.fragment_predictions`,
+  `network.fragment_prediction_history`, `network.prediction_run_items`;
+- model registry shared with customers in `ml.models` / `ml.model_versions`.
 
-1. Reads all 33 `chunked.jsonl` files from `data/TelecomTS`.
-2. Turns each window (128 points) into one flat row.
-3. Saves `data/network/telecomts_chunks.parquet`:
-   - 32,000 rows;
-   - 204 columns = 17 metadata/target + 187 numeric features.
-
-Which features are produced:
-
-- shipped statistics from the dataset: `mean`, `trend`, `periodicity`;
-- computed from the 128 points: `std`, `min`, `p05`, `p50`, `p95`, `max`,
-  `range`, `zero_share`, `first`, `last`;
-- protocol shares TCP/UDP/other/missing for UL and DL;
-- duplicates and constants removed: `PRBs_DL_Current`, `PRBs_UL_Current`,
-  `variance`, plus `zero_share` for `RSRP`, `UL_NPRB`, `UL_SNR`;
-- total: 14 numeric KPIs + 2 protocol KPIs = 187 features.
-
-### 3.2 Train / validation / test split
-
-File: `ml/network/create_splits.py`.
-
-- Groups windows by source file.
-- Anomalous and normal files are split separately so every split contains both
-  classes:
-  - anomalous files: 8 train / 2 validation / 2 test;
-  - normal files: 15 train / 3 validation / 3 test;
-- The seed is fixed (`42`), so the result is reproducible.
-- Writes `data/network/splits/train.parquet`, `validation.parquet`, and
-  `test.parquet`.
-
-### 3.3 EDA notebooks
-
-- `notebooks/network/01_eda_network.ipynb` — raw data exploration: quality,
-  missing values, timing, window overlap, class balance, anomaly types, KPI
-  behavior during anomalies.
-- `notebooks/network/02_ml_eda.ipynb` — EDA on the train split:
-  feature distributions, class balance, correlations, constants, rules for
-  excluding metadata from features, 187 candidates.
+The single feature contract lives in `etl/network/config.py`
+(`FEATURE_SCHEMA_VERSION = "network-v1"`); `ml/network/config.py` re-exports it
+and adds model parameters.
 
 ---
 
-## 4. Next steps for the ML pipeline
+## 4. Modules
 
-Following the customer part, the plan is:
+| Module            | Responsibility                                                                                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.py`       | Re-exports the parquet feature contract; model/path constants (`MODEL_ID = "network_anomaly"`, `PREPROCESSING_VERSION = "sklearn-pipeline-v1"`, `RANDOM_STATE = 42`, `N_FOLDS = 5`, `TARGET_FPR = 0.01`, `SEARCH_ITERATIONS = 8`) |
+| `build_dataset.py`| Converts local 128-point raw windows into the 204-column parquet table                                                                                                                                                           |
+| `split.py`        | `assign_splits` / `write_splits`; reproduces file-grouped splits (seed 42, 8/2/2 anomalous, 15/3/3 normal) and optional `--verify-db` check against `network.source_files.split`                                               |
+| `cv.py`           | `check_time_overlap` (one file cannot span splits/folds) and `build_grouped_folds` (whole-file folds balancing class and rows)                                                                                                   |
+| `train.py`        | Reads only train/validation; grouped CV tuning; selects by validation PR-AUC; selects threshold (max recall at FPR ≤ 0.01, deterministic max-F1 fallback); refits on train+validation; saves artifacts; logs to MLflow and mirrors in PostgreSQL |
+| `evaluate_test.py`| The only test-set consumer; writes `eval_<version>.json` with ranking/threshold metrics and per-`anomaly_type` breakdown; never changes aliases                                                                                  |
+| `promote.py`      | Transactionally promotes a version to `champion` in PostgreSQL and MLflow with rollback of MLflow aliases                                                                                                                       |
+| `batch_predict.py`| Reads parquet features + champion artifact; writes current predictions, history, run and run-item tables; supports reuse, `--force`, and `--retry-run`                                                                           |
 
-```mermaid
-flowchart TD
-    A["33 x chunked.jsonl"] --> B["build_dataset.py<br/>32,000 windows x 187 features"]
-    B --> C["create_splits.py<br/>split by file"]
-    C --> D["train.py<br/>tuning and model training"]
-    D --> E["MLflow + ml.model_versions<br/>champion / candidate"]
-    E --> F["batch_predict.py<br/>score and is_anomaly per window"]
-    F --> G["network.fragment_predictions<br/>history and runs"]
+---
+
+## 5. Models, CV, threshold, and metrics
+
+- Candidates: `LogisticRegression` (median impute + StandardScaler),
+  `RandomForestClassifier` (median impute), `HistGradientBoostingClassifier`
+  (median impute, early stopping). No new boosting dependencies.
+- Tuning: `RandomizedSearchCV` with whole-file grouped folds and scoring
+  `average_precision` (primary) + `roc_auc`; refit by PR-AUC.
+- Selection on validation: highest PR-AUC (tie-break ROC-AUC).
+- Threshold on validation: maximize recall subject to `FPR <= 0.01`; if no
+  positive-recall threshold fits, fall back to max-F1 and record the reason in
+  metadata. The chosen threshold is kept after refit on train+validation.
+- Evaluation metrics: PR-AUC (`average_precision`), ROC-AUC, precision, recall,
+  F1, FPR, confusion matrix, recall at target FPR.
+- Test is isolated in `evaluate_test.py` and is never read by `train.py`.
+
+---
+
+## 6. Commands
+
+```powershell
+# Build dataset/splits if needed (local data only)
+python -m ml.network.build_dataset
+python -m ml.network.split
+python -m ml.network.split --verify-db
+
+# Load network metadata into PostgreSQL first
+python -m etl.network.run --create-db --init-db --full
+
+# Train locally without MLflow/DB
+python -m ml.network.train --no-mlflow --no-db
+
+# Train, log to MLflow (if available) and mirror model version in PostgreSQL
+python -m ml.network.train
+
+# One-off test audit (uses saved threshold; no alias changes)
+python -m ml.network.evaluate_test --version <model_version_id>
+
+# Promote a validated version to champion
+python -m ml.network.promote --version <model_version_id>
+
+# Batch prediction (champion/latest; writes network.* prediction tables)
+python -m ml.network.batch_predict
+python -m ml.network.batch_predict --retry-run <run_uuid>
 ```
 
-Planned model behavior:
+Artifacts are saved under `ml/artifacts/network/`:
 
-- trained on 187 numeric features;
-- metadata, target, and anomaly descriptions excluded;
-- metrics: PR-AUC / average precision, recall at a target FPR, F1;
-- validation and tuning account for file grouping;
-- threshold selected on validation;
-- the model registry reuses the shared `ml.models` and `ml.model_versions`.
+- `network_anomaly.pkl` / `network_anomaly.json` — latest model and metadata;
+- `versions/<model_version_id>.pkl` / `.json` — immutable versioned artifacts;
+- `eval_<model_version_id>.json` — test evaluation report.
 
----
+The first registered version becomes `champion` if no champion exists;
+subsequent versions become `candidate` until promoted.
 
-
-### Customer ETL
-
-```text
-3 Excel files
-  → cleaning and normalization
-  → core.* (customers, services, billing, statuses)
-  → analytics.customer_churn_features
-```
-
-### Network ETL
-
-```text
-33 chunked.jsonl (raw windows)
-  → window parsing and feature computation (build_dataset.py)
-  → quality checks
-  → split by file (create_splits.py)
-  → load into PostgreSQL schema network
-  → network.fragments / fragment_features / labels
-```
-
-What exists now:
-
-- **Extract + Transform**: `build_dataset.py` — reads JSONL and turns windows
-  into a feature table;
-- **Split**: `create_splits.py` — decides which files go to
-  train/validation/test;
-- **EDA**: two notebooks.
-
-What is still missing for a complete ETL:
-
-1. **PostgreSQL loader** — load `network.datasets`, `source_files`,
-   `fragments`, `fragment_features`, `fragment_anomaly_labels`,
-   `anomaly_affected_kpis`.
-2. **Quality checks** — 204 columns, 187 features, unique `fragment_id`, no
-   NaN/inf, valid split, consistent labels (duration, affected KPIs, anomaly
-   types).
-3. **Single CLI command** — e.g. `python -m etl.network.run --full`.
-4. **Persist the split in the database** — the `split` column in
-   `network.source_files`, so training always reads the same split.
-
-Why ETL is needed even though the data is currently static:
-
-- one source of truth in the database for training, batch prediction, and a
-  future dashboard;
-- fixed split and feature version — reproducibility;
-- metadata/labels separated from features — leakage protection;
-- new files/windows can be added idempotently by file `sha256`;
-- quality checks prevent silently training on broken data.
-
-### What can be reused in the network ETL
-
-- `etl/shared/db.py` — engine, `DATABASE_URL`, SQL initialization;
-- `etl/shared/load.py` — `insert_df`, `upsert_df` (batch inserts/upserts);
-- `etl/shared/issues.py` — data-quality issue collection pattern;
-- `etl/network/` — package for the future network loader and config;
-- `ml/network/build_dataset.py` and `create_splits.py` — ready-made
-  Extract/Transform/Split steps.
-
-Not reused:
-
-- `etl/customers/config.py` — contains the customer Excel columns;
-- `etl/customers/pipeline.py` — cleans customer Excel files;
-- `etl/customers/analytics.py` — builds customer reporting tables.
-
-For network, add a separate config (`etl/network/config.py` or
-`ml/network/config.py`) and a separate loader that writes to the `network`
-schema.
+`notebooks/network/03_model_training.ipynb` mirrors the training workflow:
+it reads train/validation only, shows grouped CV folds, selected parameters,
+validation metrics, threshold rule, confusion matrix, and per-`anomaly_type`
+error breakdown without touching `test.parquet`.
 
 ---
 
-## 6. Summary
+## 7. Leakage guardrails
 
-- **Customer ML** already has: split, training, model selection, MLflow,
-  registry, promotion, batch prediction, history, and retry.
-- **Network ML** currently has: building the window dataset with 187 features,
-  file-based splitting, and EDA.
-- **Network ETL is needed**: the Extract/Transform/Split steps already exist in
-  `ml/network/`; what remains is the PostgreSQL loader, quality checks, and a
-  single CLI.
-- Next steps: approve the ERD in `network_erd.md`, write the `network` SQL
-  schema, implement the loader and checks, then training and batch prediction.
+- `X` is built only from the 187 columns in `FEATURE_COLUMNS`.
+- `file`, `scenario`, timestamps, `anomaly_*`, `duration_*`,
+  `n_affected_kpis`, `affected_kpis`, and `chunk` are never model inputs.
+- `train.py` refuses to load `test.parquet`; `evaluate_test.py` is the only
+  reader.
+- Grouped folds keep all windows of one source file in the same part.
+- `batch_predict.py` reads only `fragment_id` + `feature_list` from parquet; it
+  never reads labels.
