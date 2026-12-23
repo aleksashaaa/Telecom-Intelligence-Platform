@@ -20,7 +20,7 @@ from .config import (
     RAW_FILES,
     SERVICE_INSTANCE_CODES,
 )
-from .issues import IssueCollector
+from etl.shared.issues import IssueCollector
 
 
 # ---------------------------------------------------------------------------

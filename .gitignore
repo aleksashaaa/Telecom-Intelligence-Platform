@@ -15,4 +15,6 @@ data/TelecomTS/
 .virtual_documents/
 .ruff_cache/
 
+
 telecom_key.pem
+tests/

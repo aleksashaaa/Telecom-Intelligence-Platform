@@ -2,7 +2,7 @@
 -- Reference dictionaries and the product catalog.
 --
 -- Catalog prices are estimates produced by
--- notebooks/02_pricing_regression.ipynb (R2 - 0.993, MAE - 1.13 USD).
+-- notebooks/customers/02_pricing_regression.ipynb (R2 - 0.993, MAE - 1.13 USD).
 
 INSERT INTO core.contract_types (contract_type_id, name) VALUES
     (1, 'Month-to-month'),

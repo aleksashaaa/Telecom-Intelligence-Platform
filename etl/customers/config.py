@@ -1,13 +1,13 @@
-"""Project-wide constants for the customer ETL pipeline."""
+"""Customer ETL constants: source files, columns, products, and features."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from etl.shared.config import PROJECT_ROOT
+
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data" / "customer_raw"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
-SQL_DIR = PROJECT_ROOT / "sql"
 
 RAW_FILES = {
     "customers": "Telco_customer_churn.xlsx",
@@ -64,7 +64,7 @@ PAYMENT_METHODS = [
 CONTRACT_NAME_TO_ID = {name.lower(): cid for cid, name in CONTRACT_TYPES}
 PAYMENT_NAME_TO_ID = {name.lower(): pid for pid, name in PAYMENT_METHODS}
 
-# Prices are OLS estimates from notebooks/02_pricing_regression.ipynb.
+# Prices are OLS estimates from notebooks/customers/02_pricing_regression.ipynb.
 PRODUCT_CATALOG = [
     ("PROD_PHONE", "Phone Service", "Base", "Voice", 20.90, True),
     ("PROD_MULTI_LINE", "Multiple Lines", "Add-on", "Voice", 5.27, True),
@@ -97,10 +97,12 @@ SERVICE_INSTANCE_CODES = {
     "PROD_STREAMING_MUSIC": "MUSIC",
 }
 
-FEATURE_SCHEMA_VERSION = "v1"
+FEATURE_SCHEMA_VERSION = "v2"
 
-# Canonical model inputs. Used for analytics.customer_churn_features and for
-# the feature hash. Target, ids, versions and timestamps are not included.
+# Candidate model inputs stored in analytics.customer_churn_features and in the
+# train/validation/test Parquet files. All candidates are kept after the split
+# so train-only EDA (notebooks/customers/03_ml_eda.ipynb) stays reproducible.
+# Target, ids, versions and timestamps are not included.
 MODEL_FEATURE_COLUMNS = [
     "gender", "senior_citizen", "partner", "dependents",
     "tenure_months", "contract_type", "paperless_billing", "payment_method",
@@ -108,6 +110,23 @@ MODEL_FEATURE_COLUMNS = [
     "monthly_charge", "total_charges", "total_refunds",
     "total_extra_data_charges", "total_long_dist_charges", "total_revenue",
     "avg_mothly_long_dist", "avg_monthly_GB", "referrals",
+    "has_phone_service", "has_multiple_lines", "has_internet",
+    "has_online_security", "has_online_backup", "has_device_protection",
+    "has_tech_support", "has_streaming_tv", "has_streaming_movies",
+    "has_streaming_music",
+]
+
+# Final model inputs (27 of the 29 candidates). total_revenue and
+# avg_mothly_long_dist stay in the feature table and splits for EDA
+# reproducibility, but are excluded from training, model_versions.feature_list
+# and the feature hash.
+FEATURE_COLUMNS_AFTER_EDA = [
+    "gender", "senior_citizen", "partner", "dependents",
+    "tenure_months", "contract_type", "paperless_billing", "payment_method",
+    "internet_service_type", "unlimited_data",
+    "monthly_charge", "total_charges", "total_refunds",
+    "total_extra_data_charges", "total_long_dist_charges",
+    "avg_monthly_GB", "referrals",
     "has_phone_service", "has_multiple_lines", "has_internet",
     "has_online_security", "has_online_backup", "has_device_protection",
     "has_tech_support", "has_streaming_tv", "has_streaming_movies",
