@@ -14,3 +14,5 @@ matplotlib>=3.8
 seaborn>=0.13
 nbformat>=5.9
 brotli>=1.1
+fastapi>=0.115
+uvicorn[standard]>=0.30

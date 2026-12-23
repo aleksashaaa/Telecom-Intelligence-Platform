@@ -540,7 +540,11 @@ def log_to_mlflow(
                 },
                 "tuning_results.json",
             )
-            mlflow.sklearn.log_model(pipeline, artifact_path="model")
+            mlflow.sklearn.log_model(
+                pipeline,
+                artifact_path="model",
+                serialization_format="cloudpickle",
+            )
             run_id = run.info.run_id
 
         registered_version: str | None = None
