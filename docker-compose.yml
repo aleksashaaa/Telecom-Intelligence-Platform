@@ -1,29 +1,124 @@
-# MLflow Tracking Server for the churn model.
+# Telecom Intelligence Platform - Local Development Stack
 #
-# The server uses PostgreSQL as the backend store and a named volume as the
-# artifact store . Start with:
-#   docker compose up -d
-# Then point .env at http://localhost:5000.
+# Services:
+#   - postgres: Main application database (port 5432)
+#   - backend: FastAPI server (port 8000)
+#   - frontend: React + Ant Design via nginx (port 5173)
+#   - tools: Python ETL/ML runner (stays idle; use docker compose exec)
+#   - mlflow-db: MLflow backend PostgreSQL (internal)
+#   - mlflow: MLflow Tracking Server (port 5000)
+#
+# Start everything with:
+#   docker compose up -d --build
+#
+# Stop with:
+#   docker compose down
+#
+# View logs:
+#   docker compose logs -f [service_name]
 
 services:
-  mlflow-db:
+  # Main application database
+  postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: mlflow
-      POSTGRES_PASSWORD: mlflow
-      POSTGRES_DB: mlflow
+      POSTGRES_USER: ${MAIN_POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${MAIN_POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${MAIN_POSTGRES_DB:-telecom_intelligence}
+    ports:
+      - "5432:5432"
     volumes:
-      - mlflow_db_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mlflow -d mlflow"]
+      test: ["CMD-SHELL", "pg_isready -U ${MAIN_POSTGRES_USER:-postgres} -d ${MAIN_POSTGRES_DB:-telecom_intelligence}"]
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - telecom-net
 
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - telecom-net
+
+  # Frontend (built with Vite, served by nginx, proxies /api and /health to backend)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - telecom-net
+
+  # Python runner for ETL/ML CLI commands, notebooks, checks.
+  # Started as an idle container so commands can use `docker compose exec tools ...`.
+  tools:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["sleep", "infinity"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      TELECOMTS_ROOT: /app/data/TelecomTS
+    volumes:
+      - .:/app
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    networks:
+      - telecom-net
+
+  # MLflow backend database
+  mlflow-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${MLFLOW_POSTGRES_USER:-mlflow}
+      POSTGRES_PASSWORD: ${MLFLOW_POSTGRES_PASSWORD:-mlflow}
+      POSTGRES_DB: ${MLFLOW_POSTGRES_DB:-mlflow}
+    volumes:
+      - mlflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MLFLOW_POSTGRES_USER:-mlflow} -d ${MLFLOW_POSTGRES_DB:-mlflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - telecom-net
+
+  # MLflow Tracking Server
   mlflow:
     build:
       context: .
-      dockerfile: docker/mlflow/Dockerfile
+      dockerfile: ml/Dockerfile
     depends_on:
       mlflow-db:
         condition: service_healthy
@@ -34,15 +129,29 @@ services:
       - 0.0.0.0
       - --port
       - "5000"
+      - --allowed-hosts
+      - "mlflow:*,localhost:*,127.0.0.1:*"
       - --backend-store-uri
-      - postgresql://mlflow:mlflow@mlflow-db:5432/mlflow
+      - postgresql://${MLFLOW_POSTGRES_USER:-mlflow}:${MLFLOW_POSTGRES_PASSWORD:-mlflow}@mlflow-db:5432/${MLFLOW_POSTGRES_DB:-mlflow}
       - --artifacts-destination
       - /mlartifacts
     ports:
       - "5000:5000"
     volumes:
       - mlflow_artifacts:/mlartifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - telecom-net
 
 volumes:
+  postgres_data:
   mlflow_db_data:
   mlflow_artifacts:
+
+networks:
+  telecom-net:
+    driver: bridge
