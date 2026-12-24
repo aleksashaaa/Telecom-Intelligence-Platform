@@ -38,9 +38,9 @@ export default function CustomerDetailPage() {
         {data && (
           <>
             {/* Profile, Prediction, and Billing in one Row */}
-            <Row gutter={[16, 16]}>
+            <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
               {/* Profile - Left Column */}
-              <Col xs={24} lg={12}>
+              <Col xs={24} lg={12} style={{ display: "flex" }}>
                 <ProfileCard
                   profile={data.profile}
                   location={data.location}
@@ -55,7 +55,7 @@ export default function CustomerDetailPage() {
                 <Space
                   direction="vertical"
                   size="middle"
-                  style={{ display: "flex" }}
+                  style={{ display: "flex", height: "100%" }}
                 >
                   <PredictionCard prediction={data.prediction} />
                   <BillingCard billing={data.billing} />
