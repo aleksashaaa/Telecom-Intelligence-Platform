@@ -33,8 +33,15 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from imblearn.over_sampling import SMOTE
+from imblearn.pipeline import Pipeline as ImbPipeline
+from imblearn.under_sampling import RandomUnderSampler
 from sklearn.base import clone
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.ensemble import (
+    ExtraTreesClassifier,
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+)
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
@@ -81,7 +88,10 @@ from ml.shared.sync_registry import (
 CANDIDATE_NAMES = (
     "logistic_regression",
     "random_forest",
+    #"extra_trees",
     "hist_gradient_boosting",
+    #"undersampled_logistic_regression",
+    #"smote_hist_gradient_boosting",
 )
 
 
@@ -182,15 +192,38 @@ def candidate_estimators() -> dict[str, object]:
             random_state=RANDOM_STATE,
             class_weight="balanced_subsample",
         ),
+        # "extra_trees": ExtraTreesClassifier(
+        #     n_estimators=300,
+        #     max_features="sqrt",
+        #     min_samples_leaf=2,
+        #     n_jobs=-1,
+        #     random_state=RANDOM_STATE,
+        #     class_weight="balanced",
+        # ),
         "hist_gradient_boosting": HistGradientBoostingClassifier(
             learning_rate=0.05,
             max_iter=300,
             max_leaf_nodes=31,
             l2_regularization=1.0,
+            class_weight="balanced",
             random_state=RANDOM_STATE,
             early_stopping=True,
             validation_fraction=0.1,
         ),
+        # "undersampled_logistic_regression": LogisticRegression(
+        #     max_iter=3000,
+        #     random_state=RANDOM_STATE,
+        #     class_weight=None,
+        # ),
+        # "smote_hist_gradient_boosting": HistGradientBoostingClassifier(
+        #     learning_rate=0.05,
+        #     max_iter=300,
+        #     max_leaf_nodes=31,
+        #     l2_regularization=1.0,
+        #     random_state=RANDOM_STATE,
+        #     early_stopping=True,
+        #     validation_fraction=0.1,
+        # ),
     }
 
 
@@ -207,19 +240,73 @@ def candidate_search_spaces() -> dict[str, dict[str, list[object]]]:
             "model__min_samples_leaf": [1, 2, 5],
             "model__class_weight": ["balanced_subsample", None],
         },
+        
+        # "extra_trees": {
+        #     "model__n_estimators": [300, 500],
+        #     "model__max_features": ["sqrt", 0.5],
+        #     "model__max_depth": [None, 12, 20],
+        #     "model__min_samples_leaf": [1, 2, 5],
+        #     "model__class_weight": ["balanced", "balanced_subsample", None],
+        # },
+        
         "hist_gradient_boosting": {
             "model__learning_rate": [0.03, 0.05, 0.1],
             "model__max_iter": [150, 250, 350],
             "model__max_leaf_nodes": [15, 31, 63],
             "model__min_samples_leaf": [10, 20, 30],
             "model__l2_regularization": [0.0, 0.1, 1.0, 10.0],
+            "model__class_weight": ["balanced", None],
         },
+        
+        # "undersampled_logistic_regression": {
+        #     "model__C": [0.01, 0.1, 1.0, 10.0],
+        #     "sampler__sampling_strategy": [0.5, 0.75, 1.0],
+        # },
+        # "smote_hist_gradient_boosting": {
+        #     "sampler__sampling_strategy": [0.25, 0.5, 0.75],
+        #     "model__learning_rate": [0.03, 0.05, 0.1],
+        #     "model__max_iter": [150, 250, 350],
+        #     "model__max_leaf_nodes": [15, 31, 63],
+        #     "model__min_samples_leaf": [10, 20, 30],
+        #     "model__l2_regularization": [0.0, 0.1, 1.0],
+        # },
+        
     }
 
 
 def build_pipeline(name: str) -> Pipeline:
     if name not in CANDIDATE_NAMES:
         raise ValueError(f"Unknown candidate: {name}")
+    if name == "undersampled_logistic_regression":
+        return ImbPipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", StandardScaler()),
+                (
+                    "sampler",
+                    RandomUnderSampler(
+                        sampling_strategy=1.0,
+                        random_state=RANDOM_STATE,
+                    ),
+                ),
+                ("model", candidate_estimators()[name]),
+            ]
+        )
+    if name == "smote_hist_gradient_boosting":
+        return ImbPipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="median")),
+                (
+                    "sampler",
+                    SMOTE(
+                        sampling_strategy=0.5,
+                        random_state=RANDOM_STATE,
+                        k_neighbors=5,
+                    ),
+                ),
+                ("model", candidate_estimators()[name]),
+            ]
+        )
     if name == "logistic_regression":
         steps = [
             ("imputer", SimpleImputer(strategy="median")),
@@ -387,6 +474,7 @@ def tune_candidates(
     target: pd.Series,
     folds: list[tuple[np.ndarray, np.ndarray]],
     search_iterations: int = SEARCH_ITERATIONS,
+    candidate_names: tuple[str, ...] = CANDIDATE_NAMES,
 ) -> tuple[
     dict[str, Pipeline],
     dict[str, dict[str, float]],
@@ -397,7 +485,7 @@ def tune_candidates(
     cv_metrics: dict[str, dict[str, float]] = {}
     best_params: dict[str, dict[str, object]] = {}
 
-    for name in CANDIDATE_NAMES:
+    for name in candidate_names:
         search = RandomizedSearchCV(
             estimator=build_pipeline(name),
             param_distributions=spaces[name],

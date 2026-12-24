@@ -68,6 +68,7 @@ and adds model parameters.
 | `cv.py`           | `check_time_overlap` (one file cannot span splits/folds) and `build_grouped_folds` (whole-file folds balancing class and rows)                                                                                                   |
 | `train.py`        | Reads only train/validation; grouped CV tuning; selects by validation PR-AUC; selects threshold (max recall at FPR ≤ 0.01, deterministic max-F1 fallback); refits on train+validation; saves artifacts; logs to MLflow and mirrors in PostgreSQL |
 | `evaluate_test.py`| The only test-set consumer; writes `eval_<version>.json` with ranking/threshold metrics and per-`anomaly_type` breakdown; never changes aliases                                                                                  |
+| `research_no_jamming.py`| Research-only experiment that removes Jamming from train/validation/test and reports model metrics plus Jamming-vs-normal/other univariate AUC; writes no production registry alias |
 | `promote.py`      | Transactionally promotes a version to `champion` in PostgreSQL and MLflow with rollback of MLflow aliases                                                                                                                       |
 | `batch_predict.py`| Reads parquet features + champion artifact; writes current predictions, history, run and run-item tables; supports reuse, `--force`, and `--retry-run`                                                                           |
 
@@ -77,7 +78,9 @@ and adds model parameters.
 
 - Candidates: `LogisticRegression` (median impute + StandardScaler),
   `RandomForestClassifier` (median impute), `HistGradientBoostingClassifier`
-  (median impute, early stopping). No new boosting dependencies.
+  (median impute, early stopping), `ExtraTreesClassifier`,
+  under-sampled Logistic Regression and SMOTE + HistGradientBoosting.
+  LR, RF, ExtraTrees and HGB search class-weight settings.
 - Tuning: `RandomizedSearchCV` with whole-file grouped folds and scoring
   `average_precision` (primary) + `roc_auc`; refit by PR-AUC.
 - Selection on validation: highest PR-AUC (tie-break ROC-AUC).
@@ -110,6 +113,9 @@ python -m ml.network.train
 # One-off test audit (uses saved threshold; no alias changes)
 python -m ml.network.evaluate_test --version <model_version_id>
 
+# Research-only: remove Jamming and compare non-Jamming anomaly detection
+python -m ml.network.research_no_jamming
+
 # Promote a validated version to champion
 python -m ml.network.promote --version <model_version_id>
 
@@ -123,6 +129,11 @@ Artifacts are saved under `ml/artifacts/network/`:
 - `network_anomaly.pkl` / `network_anomaly.json` — latest model and metadata;
 - `versions/<model_version_id>.pkl` / `.json` — immutable versioned artifacts;
 - `eval_<model_version_id>.json` — test evaluation report.
+
+Research output is isolated under `ml/artifacts/network/research_no_jamming/`
+and is not registered or promoted. It includes `report.json`,
+`no_jamming_model.pkl`, and
+`documentation/figures/fig_network_no_jamming_model_comparison.png`.
 
 The first registered version becomes `champion` if no champion exists;
 subsequent versions become `candidate` until promoted.
