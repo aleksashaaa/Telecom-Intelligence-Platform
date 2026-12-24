@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ConfigProvider } from "antd";
+import { ConfigProvider, theme as antdTheme } from "antd";
 import { Provider } from "react-redux";
 import { RouterProvider } from "react-router-dom";
 
 import { router } from "./router";
 import { store } from "./model/store";
+import { useTheme } from "@/shared/lib/useTheme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,15 +17,34 @@ const queryClient = new QueryClient({
   },
 });
 
+function AppContent() {
+  const { theme: currentTheme } = useTheme();
+
+  return (
+    <ConfigProvider
+      theme={{
+        algorithm:
+          currentTheme === "dark"
+            ? antdTheme.darkAlgorithm
+            : antdTheme.defaultAlgorithm,
+        token: {
+          colorPrimary: "#1677ff",
+          borderRadius: 8,
+          fontFamily:
+            "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        },
+      }}
+    >
+      <RouterProvider router={router} />
+    </ConfigProvider>
+  );
+}
+
 export default function App() {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ConfigProvider
-          theme={{ token: { colorPrimary: "#1677ff", borderRadius: 8 } }}
-        >
-          <RouterProvider router={router} />
-        </ConfigProvider>
+        <AppContent />
       </QueryClientProvider>
     </Provider>
   );

@@ -65,9 +65,12 @@
 
   // Shadow
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-xl:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
 }
 
 // =============================================================================
@@ -87,11 +90,11 @@
   --color-info: #4096ff;
 
   // Background Colors
-  --color-bg-base: #0a0a0a;
-  --color-bg-layout: #141414;
-  --color-bg-container: #1f1f1f;
-  --color-bg-elevated: #2a2a2a;
-  --color-bg-spotlight: #262626;
+  --color-bg-base: #141414;
+  --color-bg-layout: #1f1f1f;
+  --color-bg-container: #262626;
+  --color-bg-elevated: #2d2d2d;
+  --color-bg-spotlight: #333333;
   --color-bg-mask: rgba(0, 0, 0, 0.65);
 
   // Text Colors
@@ -102,8 +105,8 @@
   --color-text-inverse: #1f2937;
 
   // Border Colors
-  --color-border-primary: #3f3f46;
-  --color-border-secondary: #27272a;
+  --color-border-primary: #424242;
+  --color-border-secondary: #333333;
   --color-border-active: #4096ff;
 
   // Surface Colors
@@ -127,9 +130,12 @@
 
   // Shadow (lighter for dark backgrounds)
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+  --shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --shadow-lg:
+    0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+  --shadow-xl:
+    0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
 }
 
 // =============================================================================
