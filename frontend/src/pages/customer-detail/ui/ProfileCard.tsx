@@ -34,7 +34,7 @@ export function ProfileCard({
   payment_method,
 }: ProfileCardProps) {
   return (
-    <Card title="Profile">
+    <Card title="Profile" style={{ height: "100%" }}>
       <Descriptions column={{ xs: 1, sm: 2, md: 3, lg: 4 }} size="small">
         <Descriptions.Item label="Status">
           {status?.status ?? "—"}
