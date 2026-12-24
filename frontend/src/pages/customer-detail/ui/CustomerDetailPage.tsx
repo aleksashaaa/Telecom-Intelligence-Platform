@@ -37,22 +37,29 @@ export default function CustomerDetailPage() {
       >
         {data && (
           <>
-            {/* Profile - Full Width */}
-            <ProfileCard
-              profile={data.profile}
-              location={data.location}
-              status={data.status}
-              contract_type={data.contract_type}
-              payment_method={data.payment_method}
-            />
-
-            {/* Prediction and Billing - Side by Side */}
+            {/* Profile, Prediction, and Billing in one Row */}
             <Row gutter={[16, 16]}>
+              {/* Profile - Left Column */}
               <Col xs={24} lg={12}>
-                <PredictionCard prediction={data.prediction} />
+                <ProfileCard
+                  profile={data.profile}
+                  location={data.location}
+                  status={data.status}
+                  contract_type={data.contract_type}
+                  payment_method={data.payment_method}
+                />
               </Col>
+
+              {/* Prediction and Billing - Right Column Stacked */}
               <Col xs={24} lg={12}>
-                <BillingCard billing={data.billing} />
+                <Space
+                  direction="vertical"
+                  size="middle"
+                  style={{ display: "flex" }}
+                >
+                  <PredictionCard prediction={data.prediction} />
+                  <BillingCard billing={data.billing} />
+                </Space>
               </Col>
             </Row>
 
