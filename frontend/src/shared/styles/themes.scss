@@ -1,0 +1,212 @@
+/**
+ * Theme System
+ * 
+ * Light and Dark theme variables using CSS custom properties.
+ * Usage:
+ *   - Add `data-theme="light"` or `data-theme="dark"` to <html> element
+ *   - Use CSS variables in your styles: `color: var(--color-text-primary);`
+ */
+
+// =============================================================================
+// Light Theme (Default)
+// =============================================================================
+
+:root,
+[data-theme="light"] {
+  // Brand Colors
+  --color-primary: #1677ff;
+  --color-primary-hover: #4096ff;
+  --color-primary-active: #0958d9;
+  --color-primary-light: #e6f4ff;
+
+  --color-success: #52c41a;
+  --color-warning: #faad14;
+  --color-error: #ff4d4f;
+  --color-info: #1677ff;
+
+  // Background Colors
+  --color-bg-base: #ffffff;
+  --color-bg-layout: #f5f5f5;
+  --color-bg-container: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-spotlight: #fafafa;
+  --color-bg-mask: rgba(0, 0, 0, 0.45);
+
+  // Text Colors
+  --color-text-primary: #1f2937;
+  --color-text-secondary: #6b7280;
+  --color-text-tertiary: #9ca3af;
+  --color-text-disabled: #d1d5db;
+  --color-text-inverse: #ffffff;
+
+  // Border Colors
+  --color-border-primary: #e5e7eb;
+  --color-border-secondary: #f3f4f6;
+  --color-border-active: #1677ff;
+
+  // Surface Colors
+  --color-surface-default: #ffffff;
+  --color-surface-hover: #fafafa;
+  --color-surface-active: #f5f5f5;
+
+  // Status Colors
+  --color-status-normal: #52c41a;
+  --color-status-anomaly: #ff4d4f;
+  --color-status-neutral: #8c8c8c;
+  --color-status-warning: #faad14;
+
+  // Chart Colors
+  --color-chart-1: #1677ff;
+  --color-chart-2: #52c41a;
+  --color-chart-3: #faad14;
+  --color-chart-4: #f5222d;
+  --color-chart-5: #722ed1;
+  --color-chart-6: #13c2c2;
+
+  // Shadow
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+// =============================================================================
+// Dark Theme
+// =============================================================================
+
+[data-theme="dark"] {
+  // Brand Colors
+  --color-primary: #4096ff;
+  --color-primary-hover: #69b1ff;
+  --color-primary-active: #1677ff;
+  --color-primary-light: #111d2c;
+
+  --color-success: #73d13d;
+  --color-warning: #ffc53d;
+  --color-error: #ff7875;
+  --color-info: #4096ff;
+
+  // Background Colors
+  --color-bg-base: #0a0a0a;
+  --color-bg-layout: #141414;
+  --color-bg-container: #1f1f1f;
+  --color-bg-elevated: #2a2a2a;
+  --color-bg-spotlight: #262626;
+  --color-bg-mask: rgba(0, 0, 0, 0.65);
+
+  // Text Colors
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #d1d5db;
+  --color-text-tertiary: #9ca3af;
+  --color-text-disabled: #6b7280;
+  --color-text-inverse: #1f2937;
+
+  // Border Colors
+  --color-border-primary: #3f3f46;
+  --color-border-secondary: #27272a;
+  --color-border-active: #4096ff;
+
+  // Surface Colors
+  --color-surface-default: #1f1f1f;
+  --color-surface-hover: #2a2a2a;
+  --color-surface-active: #333333;
+
+  // Status Colors (brighter for dark backgrounds)
+  --color-status-normal: #73d13d;
+  --color-status-anomaly: #ff7875;
+  --color-status-neutral: #bfbfbf;
+  --color-status-warning: #ffc53d;
+
+  // Chart Colors (adjusted for dark mode)
+  --color-chart-1: #4096ff;
+  --color-chart-2: #73d13d;
+  --color-chart-3: #ffc53d;
+  --color-chart-4: #ff7875;
+  --color-chart-5: #9254de;
+  --color-chart-6: #36cfc9;
+
+  // Shadow (lighter for dark backgrounds)
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+}
+
+// =============================================================================
+// Spacing & Layout (Theme-independent)
+// =============================================================================
+
+:root {
+  // Spacing Scale
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+  --space-4xl: 64px;
+
+  // Border Radius
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  // Font Sizes
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 30px;
+  --font-size-4xl: 36px;
+
+  // Font Weights
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  // Line Heights
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+
+  // Transitions
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  // Z-Index Scale
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+}
+
+// =============================================================================
+// Theme Transition
+// =============================================================================
+
+* {
+  transition:
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    color var(--transition-normal),
+    fill var(--transition-normal),
+    box-shadow var(--transition-normal);
+}
+
+// Disable transitions for initial page load
+.no-transitions * {
+  transition: none !important;
+}
