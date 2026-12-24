@@ -16,7 +16,7 @@ const display = (value: string | null | undefined) => value ?? "—";
 
 export function BillingCard({ billing }: BillingCardProps) {
   return (
-    <Card title="Billing" style={{ width: "100%", height: "100%" }}>
+    <Card title="Billing" style={{ height: "100%" }}>
       {billing ? (
         <Descriptions column={1} size="small">
           <Descriptions.Item label="Monthly charge">
