@@ -48,10 +48,10 @@ export default function CustomerDetailPage() {
 
             {/* Prediction and Billing - Side by Side */}
             <Row gutter={[16, 16]}>
-              <Col xs={24} lg={12}>
+              <Col xs={24} lg={12} style={{ display: "flex" }}>
                 <PredictionCard prediction={data.prediction} />
               </Col>
-              <Col xs={24} lg={12}>
+              <Col xs={24} lg={12} style={{ display: "flex" }}>
                 <BillingCard billing={data.billing} />
               </Col>
             </Row>

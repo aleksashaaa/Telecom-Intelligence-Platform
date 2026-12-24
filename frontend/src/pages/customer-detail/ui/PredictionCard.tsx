@@ -30,7 +30,10 @@ export function PredictionCard({ prediction }: PredictionCardProps) {
   };
 
   return (
-    <Card title="Current churn prediction">
+    <Card
+      title="Current churn prediction"
+      style={{ width: "100%", height: "100%" }}
+    >
       {prediction ? (
         <Descriptions column={1} size="small">
           <Descriptions.Item label="Risk">
