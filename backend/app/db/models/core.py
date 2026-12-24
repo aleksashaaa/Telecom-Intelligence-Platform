@@ -1,7 +1,16 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CHAR, Date, DateTime, Integer, Numeric, SmallInteger, String
+from sqlalchemy import (
+    Boolean,
+    CHAR,
+    Date,
+    DateTime,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.models.base import Base
@@ -60,8 +69,12 @@ class Customer(Base):
     referrals: Mapped[int] = mapped_column(Integer, nullable=False)
     internet_service_type: Mapped[str] = mapped_column(String(20), nullable=False)
     unlimited_data: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    created_when: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    modified_when: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_when: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    modified_when: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class Product(Base):
@@ -88,8 +101,12 @@ class ServiceInstance(Base):
     customer_id: Mapped[str] = mapped_column(String(20), nullable=False)
     product_id: Mapped[str] = mapped_column(String(32), nullable=False)
     monthly_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ended_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class CustomerBilling(Base):
@@ -100,14 +117,24 @@ class CustomerBilling(Base):
 
     customer_id: Mapped[str] = mapped_column(String(20), primary_key=True)
     monthly_charge: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    monthly_adjustments: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    monthly_adjustments: Mapped[Decimal | None] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
     total_charges: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     total_refunds: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    total_extra_data_charges: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    total_long_dist_charges: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    total_extra_data_charges: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False
+    )
+    total_long_dist_charges: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False
+    )
     total_revenue: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
-    avg_monthly_long_dist: Mapped[Decimal] = mapped_column('avg_mothly_long_dist', Numeric(10, 2), nullable=False)
-    avg_monthly_gb: Mapped[Decimal] = mapped_column('avg_monthly_GB', Numeric(10, 2), nullable=False)
+    avg_monthly_long_dist: Mapped[Decimal] = mapped_column(
+        "avg_mothly_long_dist", Numeric(10, 2), nullable=False
+    )
+    avg_monthly_gb: Mapped[Decimal] = mapped_column(
+        "avg_monthly_GB", Numeric(10, 2), nullable=False
+    )
     modified_when: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 

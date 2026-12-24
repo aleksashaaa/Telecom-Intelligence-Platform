@@ -4,7 +4,18 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, CHAR, DateTime, Integer, Numeric, SmallInteger, String, Text, Uuid
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CHAR,
+    DateTime,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    Uuid,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,8 +32,12 @@ class Dataset(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     dataset_version: Mapped[str] = mapped_column(String(100), nullable=False)
     source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    dataset_metadata: Mapped[dict[str, object]] = mapped_column('metadata', JSONB, nullable=False)
-    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    dataset_metadata: Mapped[dict[str, object]] = mapped_column(
+        "metadata", JSONB, nullable=False
+    )
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class SourceFile(Base):
@@ -38,7 +53,9 @@ class SourceFile(Base):
     n_windows: Mapped[int] = mapped_column(Integer, nullable=False)
     split: Mapped[str] = mapped_column(String(12), nullable=False)
     split_seed: Mapped[int] = mapped_column(Integer, nullable=False)
-    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class Fragment(Base):
@@ -51,7 +68,9 @@ class Fragment(Base):
     dataset_id: Mapped[str] = mapped_column(String(100), nullable=False)
     file_path: Mapped[str] = mapped_column(String(255), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
-    start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    start_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     sampling_rate_hz: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     num_timesteps: Mapped[int] = mapped_column(SmallInteger, nullable=False)
@@ -59,7 +78,9 @@ class Fragment(Base):
     zone: Mapped[str | None] = mapped_column(String(100), nullable=True)
     mobility: Mapped[str | None] = mapped_column(String(100), nullable=True)
     congestion: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    created_when: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_when: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class PredictionRun(Base):
@@ -70,8 +91,12 @@ class PredictionRun(Base):
 
     run_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     model_version_id: Mapped[str] = mapped_column(String(50), nullable=False)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     status: Mapped[str] = mapped_column(String(10), nullable=False)
     total_fragments: Mapped[int] = mapped_column(Integer, nullable=False)
     processed: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -95,7 +120,9 @@ class FragmentPrediction(Base):
     trigger_reason: Mapped[str] = mapped_column(String(30), nullable=False)
     feature_schema_version: Mapped[str] = mapped_column(String(20), nullable=False)
     preprocessing_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    predicted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    predicted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class FragmentPredictionHistory(Base):
@@ -114,7 +141,9 @@ class FragmentPredictionHistory(Base):
     trigger_reason: Mapped[str] = mapped_column(String(30), nullable=False)
     feature_schema_version: Mapped[str] = mapped_column(String(20), nullable=False)
     preprocessing_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    predicted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    predicted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class PredictionRunItem(Base):
@@ -128,4 +157,6 @@ class PredictionRunItem(Base):
     status: Mapped[str] = mapped_column(String(10), nullable=False)
     trigger_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )

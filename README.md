@@ -69,8 +69,9 @@ data/TelecomTS/                 Network time-series data
 documentation/                  Project notes and architecture diagrams
   ERD_BSS.drawio                Database entity relationship diagram
   System architecture diagram.pdf
-docker/                         MLflow server image
-docker-compose.yml              MLflow server and its metadata database
+backend/                        FastAPI application and backend dependencies
+frontend/                       React/Vite application
+docker-compose.yml              Local application, databases, tools and MLflow
 etl/
   shared/
     db.py                       Database connections and setup helpers
@@ -126,15 +127,95 @@ notebooks/network/
   03_model_training.ipynb       Inspect grouped CV, threshold, and validation errors
 ```
 
-## Quick start
+## Run the application
 
-Run these commands in PowerShell. Copy `.env.example` to `.env`, then replace
-`CHANGE_ME` with your PostgreSQL password before loading data.
+The commands below use a POSIX shell and run from the repository root. Install
+Docker Engine with the Compose plugin, Python, and Node.js 22 (the version used
+by the frontend Dockerfile). PostgreSQL uses port 5432, MLflow 5000, FastAPI
+8000, and the frontend 5173.
+
+Create a local `.env` if you do not already have one:
+
+```bash
+cp .env.example .env
+```
+
+Set `DATABASE_URL` to the main PostgreSQL database on `localhost:5432`, using
+the same user, password, and database as Compose. Compose reads
+`MAIN_POSTGRES_USER`, `MAIN_POSTGRES_PASSWORD`, and `MAIN_POSTGRES_DB` (defaults:
+`postgres`, `postgres`, and `telecom_intelligence`). The similarly named
+`POSTGRES_*` variables in `.env.example` do not configure this Compose service.
+Set `MLFLOW_TRACKING_URI=http://localhost:5000` for local Python processes and
+include `http://localhost:5173` in `CORS_ORIGINS`. Never commit `.env`.
+Existing PostgreSQL volumes retain their original credentials when environment
+variables change.
+
+### Full stack in Docker
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend
+```
+
+Open the frontend at http://localhost:5173, API documentation at
+http://localhost:8000/docs, and MLflow at http://localhost:5000. The frontend
+image serves a build through nginx; rebuild it after frontend code changes.
+Similarly, rebuild the backend image after backend changes:
+
+```bash
+docker compose up -d --build backend frontend
+```
+
+See the [backend README](backend/README.md) for prediction jobs and the schema
+update for existing PostgreSQL volumes.
+
+Stop the stack with `docker compose down`. Named database and MLflow artifact
+volumes remain available for the next start. Initial SQL scripts run when a new
+PostgreSQL data volume is initialized; restarting does not reload data or rerun
+the scripts.
+
+### Local backend and frontend with reload
+
+Start the databases, MLflow, and optional ETL/ML tools in Docker. Stop the
+containerized frontend and backend first if they are running, to free ports:
+
+```bash
+docker compose stop frontend backend
+docker compose up -d postgres mlflow-db mlflow tools
+```
+
+In one terminal, install backend dependencies and run FastAPI with reload:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements/requirements-local.txt
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, start the Vite development server:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. Vite reloads frontend changes and proxies `/api`
+and `/health` to `http://localhost:8000` by default. API docs are at
+http://localhost:8000/docs. The Docker frontend's nginx proxy targets the
+Docker service named `backend`, so use Vite when FastAPI runs on the host.
+Stop each local server with Ctrl+C; run `docker compose down` from the project
+root to stop the containers.
+
+### Load customer data locally
+
+Run these commands in PowerShell after configuring `.env` as described above.
+The root requirements file installs the ETL and ML dependencies.
 
 ```powershell
 pip install -r requirements.txt
-Copy-Item .env.example .env
-
 # Create the database and tables.
 python -m etl.customers.run --create-db --init-db
 
@@ -282,7 +363,7 @@ Later models become candidates until they are promoted.
 Start the MLflow server:
 
 ```powershell
-docker compose up -d
+docker compose up -d mlflow
 ```
 
 Open [http://localhost:5000](http://localhost:5000). The default

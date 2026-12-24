@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => {
         "/api": { target: proxyTarget, changeOrigin: true },
         "/health": { target: proxyTarget, changeOrigin: true },
       },
+      watch: {
+        // Workaround for ENOSPC: file watcher limit
+        ignored: ["**/node_modules/**", "**/dist/**", "**/.git/**"],
+      },
     },
   };
 });

@@ -171,8 +171,8 @@ def load_current_predictions(conn: Connection) -> dict[str, dict[str, Any]]:
 
 
 def create_run(conn: Connection, model_version_id: str, total_customers: int,
-    triggered_by: str, notes: str | None,) -> uuid.UUID:
-    run_id = uuid.uuid4()
+    triggered_by: str, notes: str | None, run_id: uuid.UUID | None = None,) -> uuid.UUID:
+    run_id = run_id or uuid.uuid4()
     conn.execute(
         text(
             """
@@ -371,7 +371,7 @@ def failed_customers(conn: Connection, run_id: uuid.UUID) -> list[str]:
     return list(rows)
 
 
-def run(args: argparse.Namespace) -> None:
+def run(args: argparse.Namespace, *, job_id: uuid.UUID | None = None) -> None:
     engine = get_engine(resolve_database_url(args.database_url))
     try:
         model, champion, feature_list, preprocessing_version = load_model(
@@ -407,6 +407,7 @@ def run(args: argparse.Namespace) -> None:
                 len(features),
                 args.triggered_by,
                 notes,
+                run_id=job_id,
             )
 
         logging.info(

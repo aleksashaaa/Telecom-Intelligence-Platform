@@ -4,7 +4,18 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, CHAR, DateTime, Integer, Numeric, SmallInteger, String, Text, Uuid
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CHAR,
+    DateTime,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    Uuid,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,7 +32,9 @@ class Model(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     model_type: Mapped[str] = mapped_column(String(50), nullable=False)
     mlflow_model_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    created_when: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_when: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class ModelVersion(Base):
@@ -39,8 +52,12 @@ class ModelVersion(Base):
     feature_list: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
     alias: Mapped[str | None] = mapped_column(String(20), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    activated_when: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_when: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    activated_when: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_when: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class ChurnPrediction(Base):
@@ -57,7 +74,9 @@ class ChurnPrediction(Base):
     trigger_reason: Mapped[str] = mapped_column(String(30), nullable=False)
     feature_schema_version: Mapped[str] = mapped_column(String(20), nullable=False)
     preprocessing_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    predicted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    predicted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class ChurnPredictionHistory(Base):
@@ -75,7 +94,9 @@ class ChurnPredictionHistory(Base):
     trigger_reason: Mapped[str] = mapped_column(String(30), nullable=False)
     feature_schema_version: Mapped[str] = mapped_column(String(20), nullable=False)
     preprocessing_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    predicted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    predicted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class PredictionRun(Base):
@@ -86,8 +107,12 @@ class PredictionRun(Base):
 
     run_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     model_version_id: Mapped[str] = mapped_column(String(50), nullable=False)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     status: Mapped[str] = mapped_column(String(10), nullable=False)
     total_customers: Mapped[int] = mapped_column(Integer, nullable=False)
     processed: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -108,4 +133,6 @@ class PredictionRunItem(Base):
     status: Mapped[str] = mapped_column(String(10), nullable=False)
     trigger_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )

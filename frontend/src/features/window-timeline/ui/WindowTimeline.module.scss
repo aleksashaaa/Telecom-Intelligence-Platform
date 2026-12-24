@@ -1,0 +1,39 @@
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.track {
+  position: relative;
+  height: 18px;
+  background: var(--color-track-bg);
+  border-radius: var(--radius-sm);
+}
+
+.bar {
+  position: absolute;
+  top: 2px;
+  min-width: 6px;
+  height: 14px;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+
+  &[data-status='anomaly'] {
+    background: var(--color-status-anomaly);
+  }
+
+  &[data-status='normal'] {
+    background: var(--color-status-normal);
+  }
+
+  &[data-status='neutral'] {
+    background: var(--color-status-neutral);
+  }
+}
+
+.legend {
+  margin-top: var(--space-xs);
+}
