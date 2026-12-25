@@ -39,7 +39,7 @@ MODEL_ID = "network_anomaly"
 MODEL_NAME = "TelecomTS Network Anomaly Model"
 MLFLOW_MODEL_NAME = "network_anomaly"
 MLFLOW_EXPERIMENT = "network_anomaly"
-PREPROCESSING_VERSION = "sklearn-pipeline-v1"
+PREPROCESSING_VERSION = "sklearn-pipeline-v2"
 
 RANDOM_STATE = 42
 N_FOLDS = 5
