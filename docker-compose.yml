@@ -177,7 +177,7 @@ services:
     volumes:
       - mlflow_artifacts:/mlartifacts
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/mlflow/health')"]
       interval: 5s
       timeout: 5s
       retries: 20
