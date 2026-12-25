@@ -47,6 +47,11 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      TELECOMTS_ROOT: /app/data/TelecomTS
+      MODEL_ARTIFACTS_ROOT: /app/ml/artifacts
+    volumes:
+      - ./data/TelecomTS:/app/data/TelecomTS:ro
+      - ./ml/artifacts:/app/ml/artifacts:ro
     ports:
       - "8000:8000"
     depends_on:
@@ -77,12 +82,13 @@ services:
 
   # Python runner for ETL/ML CLI commands, notebooks, checks.
   # Started as an idle container so commands can use `docker compose exec tools ...`.
-  tools:
+  tools: &tools
     build:
       context: .
       dockerfile: Dockerfile
     command: ["sleep", "infinity"]
     environment:
+      PYTHONPATH: /app
       DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
       MLFLOW_TRACKING_URI: http://mlflow:5000
       TELECOMTS_ROOT: /app/data/TelecomTS
@@ -96,6 +102,35 @@ services:
         condition: service_healthy
     networks:
       - telecom-net
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - telecom-net
+
+  prediction-worker:
+    <<: *tools
+    command: ["celery", "-A", "ml.prediction_worker:app", "worker", "--concurrency=1", "--loglevel=INFO"]
+    depends_on: &prediction_dependencies
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  prediction-dispatcher:
+    <<: *tools
+    command: ["python", "-m", "ml.prediction_worker"]
+    depends_on: *prediction_dependencies
 
   # MLflow backend database
   mlflow-db:
@@ -151,6 +186,7 @@ volumes:
   postgres_data:
   mlflow_db_data:
   mlflow_artifacts:
+  redis_data:
 
 networks:
   telecom-net:

@@ -33,6 +33,10 @@ marks each change as `Processed` or `Failed`.
 
 ## Commands
 
+`--init-db` initializes the base schema and seed data. Prediction-job tables
+require the additional SQL scripts described in the
+[backend setup](../../backend/README.md#run-the-stack).
+
 ```powershell
 # Preview cleaned CSV files without PostgreSQL
 python -m etl.customers.run --dry-run

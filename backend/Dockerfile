@@ -1,11 +1,9 @@
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir \
-    "fastapi>=0.115" \
-    "uvicorn[standard]>=0.30" \
-    "python-dotenv>=1.0"
+COPY backend/requirements/requirements-prod.txt /app/requirements-prod.txt
+RUN pip install --no-cache-dir -r requirements-prod.txt
 
 COPY backend /app/backend
 

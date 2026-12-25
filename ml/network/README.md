@@ -99,10 +99,10 @@ and adds model parameters.
 # Build dataset/splits if needed (local data only)
 python -m ml.network.build_dataset
 python -m ml.network.split
-python -m ml.network.split --verify-db
 
-# Load network metadata into PostgreSQL first
+# Load network metadata into PostgreSQL, then verify split assignments
 python -m etl.network.run --create-db --init-db --full
+python -m ml.network.split --verify-db
 
 # Train locally without MLflow/DB
 python -m ml.network.train --no-mlflow --no-db
@@ -119,7 +119,7 @@ python -m ml.network.research_no_jamming
 # Promote a validated version to champion
 python -m ml.network.promote --version <model_version_id>
 
-# Batch prediction (champion/latest; writes network.* prediction tables)
+# Batch prediction (current champion; writes network.* prediction tables)
 python -m ml.network.batch_predict
 python -m ml.network.batch_predict --retry-run <run_uuid>
 ```
@@ -142,6 +142,12 @@ subsequent versions become `candidate` until promoted.
 it reads train/validation only, shows grouped CV folds, selected parameters,
 validation metrics, threshold rule, confusion matrix, and per-`anomaly_type`
 error breakdown without touching `test.parquet`.
+
+---
+
+Prediction jobs and CLI batch predictions are recorded in PostgreSQL, not as
+MLflow tracking runs. MLflow runs in this project are created by training.
+See the [API job lifecycle](../../backend/README.md#prediction-job-lifecycle).
 
 ---
 

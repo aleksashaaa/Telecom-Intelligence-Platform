@@ -1,0 +1,31 @@
+.header {
+  margin-bottom: var(--space-md);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.iconBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0 !important;
+}
+
+.subtitle {
+  margin-top: var(--space-xs) !important;
+  margin-bottom: 0 !important;
+}

@@ -1,7 +1,7 @@
 # Shared ETL infrastructure
 
 This package contains domain-independent ETL helpers reused by the customer ETL
-and intended for the future network ETL. It must not import from
+and network ETL. It must not import from
 `etl.customers` or `etl.network`.
 
 ## Modules
@@ -12,6 +12,11 @@ and intended for the future network ETL. It must not import from
 | `db.py`     | Loads `.env`, resolves `DATABASE_URL`, creates SQLAlchemy engines, creates the target database if missing, and executes `sql/01_schema.sql` and `sql/02_seed.sql` for `--init-db` |
 | `load.py`   | Generic DataFrame-to-PostgreSQL helpers: `to_py`, `quote_ident`, `insert_df` (with optional JSONB columns), and `upsert_df` (with `conflict_columns` and `exclude_from_update`)   |
 | `issues.py` | `IssueCollector`: collects data-quality findings as JSON-serializable rows with `frame()` and `summary()` helpers                                                                 |
+
+`--init-db` applies only `01_schema.sql` and `02_seed.sql`. For prediction
+jobs on a database initialized outside Docker Compose, also apply
+`04_prediction_jobs.sql` and `05_prediction_job_model_version.sql` in order;
+see the [backend setup](../../backend/README.md#run-the-stack).
 
 ## Usage
 

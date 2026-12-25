@@ -1,0 +1,39 @@
+.text {
+  display: block;
+  min-width: 0;
+  color: inherit;
+}
+
+.singleLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.multiLine {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+.tooltipOverlay {
+  :global(.ant-tooltip-container),
+  :global(.ant-tooltip-inner) {
+    max-width: 380px;
+    padding: var(--space-sm) var(--space-md);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-primary);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--font-size-sm, 12px);
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  :global(.ant-tooltip-arrow::before) {
+    background-color: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-primary);
+  }
+}

@@ -35,7 +35,7 @@ from sqlalchemy.engine import Connection
 from etl.shared.db import get_engine, resolve_database_url
 from etl.shared.load import upsert_df
 from ml.shared.mlflow import mlflow_tracking_uri
-from ml.shared.sync_registry import get_champion, get_latest_version
+from ml.shared.sync_registry import get_prediction_version
 from .config import (
     ARTIFACT_DIR,
     DEFAULT_INPUT,
@@ -81,20 +81,12 @@ def load_model(
     engine,
     artifact_dir: Path = ARTIFACT_DIR,
     prefer_mlflow: bool = False,
+    model_version_id: str | None = None,
 ) -> tuple[Any, dict[str, Any], list[str], str, str | None, float, dict[str, Any]]:
     with engine.connect() as conn:
-        champion = get_champion(conn, MODEL_ID)
+        champion = get_prediction_version(conn, MODEL_ID, model_version_id)
         if champion is None:
-            champion = get_latest_version(conn, MODEL_ID)
-            if champion is None:
-                raise RuntimeError(
-                    "No network model versions found. Train and sync a model first: "
-                    "python -m ml.network.train"
-                )
-            logging.warning(
-                "no champion alias; using latest version %s",
-                champion["model_version_id"],
-            )
+            raise RuntimeError("No network champion configured. Promote a version first.")
 
     feature_list = list(champion.get("feature_list") or FEATURE_COLUMNS)
     if list(feature_list) != list(FEATURE_COLUMNS):
@@ -111,14 +103,14 @@ def load_model(
 
     metadata: dict[str, Any] = {}
     model = None
-    if prefer_mlflow:
+    if prefer_mlflow and champion.get("mlflow_version") is not None:
         try:
             import mlflow
             import mlflow.sklearn
 
             mlflow.set_tracking_uri(mlflow_tracking_uri())
             model = mlflow.sklearn.load_model(
-                f"models:/{champion.get('mlflow_model_name', MLFLOW_MODEL_NAME)}@champion"
+                f"models:/{champion.get('mlflow_model_name', MLFLOW_MODEL_NAME)}/{champion['mlflow_version']}"
             )
             logging.info("loaded champion from MLflow registry")
         except Exception:
@@ -228,8 +220,9 @@ def create_run(
     total_fragments: int,
     triggered_by: str,
     notes: str | None,
+    run_id: uuid.UUID | None = None,
 ) -> uuid.UUID:
-    run_id = uuid.uuid4()
+    run_id = run_id or uuid.uuid4()
     conn.execute(
         text(
             """
@@ -448,7 +441,10 @@ def failed_fragments(conn: Connection, run_id: uuid.UUID) -> list[str]:
     return list(rows)
 
 
-def run(args: argparse.Namespace) -> None:
+def run(
+    args: argparse.Namespace, *, job_id: uuid.UUID | None = None,
+    model_version_id: str | None = None,
+) -> None:
     engine = get_engine(resolve_database_url(args.database_url))
     try:
         (
@@ -459,7 +455,7 @@ def run(args: argparse.Namespace) -> None:
             preprocessing_version,
             threshold,
             _metadata,
-        ) = load_model(engine, args.artifact_dir, args.from_mlflow)
+        ) = load_model(engine, args.artifact_dir, args.from_mlflow, model_version_id)
         model_version_id = champion["model_version_id"]
 
         with engine.connect() as conn:
@@ -524,6 +520,7 @@ def run(args: argparse.Namespace) -> None:
                 len(features),
                 args.triggered_by,
                 notes,
+                run_id=job_id,
             )
 
         logging.info(
