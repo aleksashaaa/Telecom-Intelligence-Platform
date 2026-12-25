@@ -4,13 +4,9 @@
 
 import { Card, Descriptions, Typography } from "antd";
 
-interface BillingCardProps {
-  billing?: {
-    monthly_charge: string;
-    total_charges: string | null;
-    total_revenue: string;
-  };
-}
+import type { CustomerDetail } from "@/entities/customer/api/customerApi";
+
+type BillingCardProps = Pick<CustomerDetail, "billing">;
 
 const display = (value: string | null | undefined) => value ?? "—";
 

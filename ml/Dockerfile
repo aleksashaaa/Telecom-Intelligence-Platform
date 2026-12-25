@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 
 RUN pip install --no-cache-dir \
     "mlflow>=3.0,<4.0" \

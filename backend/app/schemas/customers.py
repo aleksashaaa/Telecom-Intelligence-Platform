@@ -2,10 +2,19 @@
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
 from backend.app.schemas.common import Page
+
+CustomerSortField = Literal[
+    "contract_type",
+    "tenure_months",
+    "risk_level",
+    "churn_probability",
+]
+SortDirection = Literal["asc", "desc"]
 
 
 class CustomerListItem(BaseModel):

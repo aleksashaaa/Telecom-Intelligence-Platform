@@ -44,7 +44,7 @@ from ml.customers.config import (
     risk_level,
 )
 from ml.shared.mlflow import mlflow_tracking_uri
-from ml.shared.sync_registry import get_champion, get_latest_version
+from ml.shared.sync_registry import get_prediction_version
 
 HISTORY_COLUMNS = [
     "customer_id", "model_version_id", "feature_hash", "churn_probability",
@@ -66,19 +66,13 @@ def feature_select(feature_list: list[str]) -> str:
     )
 
 
-def load_model(engine, prefer_mlflow: bool,) -> tuple[Any, dict[str, Any], list[str], str | None]:
+def load_model(
+    engine, prefer_mlflow: bool, model_version_id: str | None = None,
+) -> tuple[Any, dict[str, Any], list[str], str | None]:
     with engine.connect() as conn:
-        champion = get_champion(conn, MODEL_ID)
+        champion = get_prediction_version(conn, MODEL_ID, model_version_id)
         if champion is None:
-            champion = get_latest_version(conn, MODEL_ID)
-            if champion is None:
-                raise RuntimeError(
-                    "No model versions found. Train and sync a model first: python -m ml.customers.train"
-                )
-            logging.warning(
-                "no champion alias; using latest version %s",
-                champion["model_version_id"],
-            )
+            raise RuntimeError("No customer champion configured. Promote a version first.")
 
     feature_list = list(champion.get("feature_list") or FEATURE_COLUMNS_AFTER_EDA)
     version_id = champion["model_version_id"]
@@ -88,14 +82,14 @@ def load_model(engine, prefer_mlflow: bool,) -> tuple[Any, dict[str, Any], list[
     versioned_metadata_path = ARTIFACT_DIR / "versions" / f"{version_id}.json"
 
     model = None
-    if prefer_mlflow:
+    if prefer_mlflow and champion.get("mlflow_version") is not None:
         try:
             import mlflow
             import mlflow.sklearn
 
             mlflow.set_tracking_uri(mlflow_tracking_uri())
             model = mlflow.sklearn.load_model(
-                f"models:/{champion.get('mlflow_model_name', MLFLOW_MODEL_NAME)}@champion"
+                f"models:/{champion.get('mlflow_model_name', MLFLOW_MODEL_NAME)}/{champion['mlflow_version']}"
             )
             logging.info("loaded champion from MLflow registry")
         except Exception: 
@@ -371,11 +365,14 @@ def failed_customers(conn: Connection, run_id: uuid.UUID) -> list[str]:
     return list(rows)
 
 
-def run(args: argparse.Namespace, *, job_id: uuid.UUID | None = None) -> None:
+def run(
+    args: argparse.Namespace, *, job_id: uuid.UUID | None = None,
+    model_version_id: str | None = None,
+) -> None:
     engine = get_engine(resolve_database_url(args.database_url))
     try:
         model, champion, feature_list, preprocessing_version = load_model(
-            engine, args.from_mlflow
+            engine, args.from_mlflow, model_version_id
         )
         model_version_id = champion["model_version_id"]
 

@@ -119,7 +119,8 @@ MLflow; if an error occurs, a rollback is attempted.
 
 File: `ml/customers/batch_predict.py`.
 
-It loads the current `champion` and scores customers:
+It loads the current `champion` by default and scores customers. An API job
+can instead select a specific registered version:
 
 - no prediction for the customer yet → compute (`initial`);
 - model version changed → recompute (`new_model_version`);
@@ -141,6 +142,12 @@ Results are written to:
 
 If something fails, the previous successful prediction is preserved: the error
 is written to run items, and the customer can be retried with `--retry-run`.
+
+---
+
+Prediction jobs and CLI batch predictions are recorded in PostgreSQL, not as
+MLflow tracking runs. MLflow runs in this project are created by training.
+See the [API job lifecycle](../../backend/README.md#prediction-job-lifecycle).
 
 ---
 

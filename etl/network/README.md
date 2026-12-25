@@ -56,6 +56,10 @@ data/network/telecomts_chunks.parquet
 
 ## Commands
 
+`--init-db` initializes the base schema and seed data. Prediction-job tables
+require the additional SQL scripts described in the
+[backend setup](../../backend/README.md#run-the-stack).
+
 ```powershell
 # Validate parquet/splits and write CSV previews + etl_summary.json (no DB)
 python -m etl.network.run --dry-run

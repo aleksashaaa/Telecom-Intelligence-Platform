@@ -1,8 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/shared/api";
-import { API_ENDPOINTS, UI_CONFIG } from "@/shared/config";
-import type { TimeSeriesPoint } from "@/shared/ui";
+import {
+  API_ENDPOINTS,
+  UI_CONFIG,
+  type NetworkKpi,
+} from "@/shared/config";
+
+export interface NetworkSummary {
+  fragments: number;
+  predicted_fragments: number;
+  anomalies: number;
+}
+
+export function useNetworkSummaryQuery() {
+  return useQuery({
+    queryKey: ["network-summary"],
+    queryFn: async () =>
+      (await apiClient.get<NetworkSummary>(API_ENDPOINTS.network.summary)).data,
+  });
+}
 
 export interface SourceFileItem {
   file_path: string;
@@ -14,6 +31,7 @@ export interface SourceFileItem {
 }
 
 export interface FragmentPrediction {
+  model_version_id: string;
   anomaly_score: string;
   threshold: string;
   is_anomaly: boolean;
@@ -33,8 +51,38 @@ export interface FragmentPage {
   total: number;
 }
 
-export interface FragmentSeriesResponse {
-  points: TimeSeriesPoint[];
+export interface FragmentSeriesCollection {
+  fragment_id: string;
+  timestamps: string[];
+  series: Record<NetworkKpi, Array<number | null>>;
+  ground_truth: {
+    anomaly_exists: boolean;
+    anomaly_type: string;
+    duration_start: number | null;
+    duration_end: number | null;
+  };
+}
+
+export interface NetworkFragmentDetail {
+  fragment: {
+    fragment_id: string;
+    file_path: string;
+    chunk_index: number;
+    start_time: string;
+    end_time: string;
+    sampling_rate_hz: number;
+    num_timesteps: number;
+    application: string | null;
+    zone: string | null;
+    mobility: string | null;
+    congestion: string | null;
+  };
+  source_file: {
+    file_path: string;
+    scenario: string | null;
+    split: string;
+  };
+  prediction: FragmentPrediction | null;
 }
 
 export function useNetworkFilesQuery() {
@@ -77,29 +125,33 @@ export function useNetworkFragmentsQuery(params: {
   });
 }
 
-export function useNetworkSeriesQuery(
-  fragmentId: string | undefined,
-  kpi: string,
-) {
+export function useNetworkFragmentDetailQuery(fragmentId?: string) {
   return useQuery({
-    queryKey: ["network-series", fragmentId, kpi],
+    queryKey: ["network-fragment", fragmentId],
     enabled: Boolean(fragmentId),
     queryFn: async () =>
       (
-        await apiClient.get<FragmentSeriesResponse>(
-          API_ENDPOINTS.network.fragmentSeries,
-          {
-            params: { fragment_id: fragmentId, kpi },
-          },
+        await apiClient.get<NetworkFragmentDetail>(
+          API_ENDPOINTS.network.fragmentDetail(fragmentId!),
+          { params: { limit: 1 } },
         )
       ).data,
   });
 }
 
-export function fetchFragmentDetail(fragmentId: string) {
-  return apiClient
-    .get<{ prediction: FragmentPrediction | null }>(
-      API_ENDPOINTS.network.fragmentDetail(fragmentId),
-    )
-    .then((response) => response.data);
+export function useNetworkFragmentSeriesQuery(
+  fragmentId?: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["network-fragment-series", fragmentId],
+    enabled: Boolean(fragmentId) && enabled,
+    queryFn: async () =>
+      (
+        await apiClient.get<FragmentSeriesCollection>(
+          API_ENDPOINTS.network.fragmentSeriesAll,
+          { params: { fragment_id: fragmentId } },
+        )
+      ).data,
+  });
 }

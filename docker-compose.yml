@@ -48,8 +48,10 @@ services:
       DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
       MLFLOW_TRACKING_URI: http://mlflow:5000
       TELECOMTS_ROOT: /app/data/TelecomTS
+      MODEL_ARTIFACTS_ROOT: /app/ml/artifacts
     volumes:
       - ./data/TelecomTS:/app/data/TelecomTS:ro
+      - ./ml/artifacts:/app/ml/artifacts:ro
     ports:
       - "8000:8000"
     depends_on:
@@ -86,6 +88,7 @@ services:
       dockerfile: Dockerfile
     command: ["sleep", "infinity"]
     environment:
+      PYTHONPATH: /app
       DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
       MLFLOW_TRACKING_URI: http://mlflow:5000
       TELECOMTS_ROOT: /app/data/TelecomTS

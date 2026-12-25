@@ -1,6 +1,8 @@
 """Customer list queries."""
 
-from sqlalchemy import func, select
+from decimal import Decimal
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models.analytics import CustomerAnalytics
@@ -9,6 +11,8 @@ from backend.app.db.models.core import (
     PaymentMethod, Product, ServiceInstance,
 )
 from backend.app.db.models.ml import ChurnPrediction, ChurnPredictionHistory
+from backend.app.db.repositories.query_utils import count_query_rows
+from backend.app.schemas.customers import CustomerSortField, SortDirection
 
 
 def list_customers(
@@ -20,6 +24,12 @@ def list_customers(
     contract_type: str | None,
     risk_level: str | None,
     search: str | None,
+    tenure_min: int | None,
+    tenure_max: int | None,
+    churn_probability_min: Decimal | None,
+    churn_probability_max: Decimal | None,
+    sort_by: CustomerSortField | None,
+    sort_order: SortDirection | None,
 ) -> tuple[list[dict], int]:
     query = (
         select(
@@ -43,10 +53,38 @@ def list_customers(
         query = query.where(ChurnPrediction.risk_level == risk_level)
     if search:
         query = query.where(Customer.customer_id.icontains(search, autoescape=True))
+    if tenure_min is not None:
+        query = query.where(Customer.tenure_months >= tenure_min)
+    if tenure_max is not None:
+        query = query.where(Customer.tenure_months <= tenure_max)
+    if churn_probability_min is not None:
+        query = query.where(
+            ChurnPrediction.churn_probability >= churn_probability_min
+        )
+    if churn_probability_max is not None:
+        query = query.where(
+            ChurnPrediction.churn_probability <= churn_probability_max
+        )
 
-    total = db.scalar(select(func.count()).select_from(query.subquery()))
-    rows = db.execute(query.order_by(Customer.customer_id).limit(limit).offset(offset))
-    return [dict(row) for row in rows.mappings()], total or 0
+    total = count_query_rows(db, query)
+    if sort_by is None:
+        ordered_query = query.order_by(Customer.customer_id)
+    else:
+        sort_columns = {
+            "contract_type": ContractType.name,
+            "tenure_months": Customer.tenure_months,
+            "risk_level": ChurnPrediction.risk_level,
+            "churn_probability": ChurnPrediction.churn_probability,
+        }
+        sort_column = sort_columns[sort_by]
+        ordering = (
+            sort_column.desc()
+            if sort_order == "desc"
+            else sort_column.asc()
+        )
+        ordered_query = query.order_by(ordering.nulls_last(), Customer.customer_id)
+    rows = db.execute(ordered_query.limit(limit).offset(offset))
+    return [dict(row) for row in rows.mappings()], total
 
 
 def get_customer(db: Session, customer_id: str) -> dict | None:
@@ -86,7 +124,7 @@ def customer_exists(db: Session, customer_id: str) -> bool:
 
 def list_prediction_history(db: Session, customer_id: str, limit: int, offset: int):
     query = select(ChurnPredictionHistory).where(ChurnPredictionHistory.customer_id == customer_id)
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    total = count_query_rows(db, query)
     items = db.scalars(
         query.order_by(ChurnPredictionHistory.predicted_at.desc(),
                        ChurnPredictionHistory.prediction_id.desc())

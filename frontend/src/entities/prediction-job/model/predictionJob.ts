@@ -3,6 +3,7 @@ export type JobStatus = "queued" | "running" | "success" | "partial" | "failed";
 
 export interface PredictionJob {
   job_id: string;
+  model_version_id?: string | null;
   status: JobStatus;
   run_id?: string | null;
   processed: number | null;

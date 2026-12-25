@@ -1,19 +1,21 @@
 import { useState } from "react";
-import { Button, Col, Row, Space, Typography } from "antd";
+import { UserOutlined } from "@ant-design/icons";
+import { Button, Col, Row, Space } from "antd";
 import { Link, useParams } from "react-router-dom";
 
 import {
   useCustomerHistoryQuery,
   useCustomerQuery,
 } from "@/entities/customer/api/customerApi";
+import {
+  BillingCard,
+  PredictionCard,
+  PredictionHistoryTable,
+  ProfileCard,
+  ServicesTable,
+} from "@/features/customer-details";
 import { ROUTES } from "@/shared/config";
-import { PageState } from "@/shared/ui";
-
-import { BillingCard } from "./BillingCard";
-import { PredictionCard } from "./PredictionCard";
-import { PredictionHistoryTable } from "./PredictionHistoryTable";
-import { ProfileCard } from "./ProfileCard";
-import { ServicesTable } from "./ServicesTable";
+import { PageHeader, PageState } from "@/shared/ui";
 
 export default function CustomerDetailPage() {
   const { customerId } = useParams<{ customerId: string }>();
@@ -28,7 +30,7 @@ export default function CustomerDetailPage() {
         <Button>Back to customers</Button>
       </Link>
 
-      <Typography.Title level={3}>Customer {customerId}</Typography.Title>
+      <PageHeader icon={<UserOutlined />} title={`Customer ${customerId}`} />
 
       <PageState
         loading={customer.isLoading}
@@ -36,9 +38,8 @@ export default function CustomerDetailPage() {
         onRetry={() => void customer.refetch()}
       >
         {data && (
-          <>
-            {/* Profile, Prediction, and Billing in one Row */}
-            <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+          <Space direction="vertical" size="middle" style={{ display: "flex" }}>
+            <Row gutter={[16, 16]}>
               {/* Profile - Left Column */}
               <Col xs={24} lg={12} style={{ display: "flex" }}>
                 <ProfileCard
@@ -63,10 +64,8 @@ export default function CustomerDetailPage() {
               </Col>
             </Row>
 
-            {/* Services Table */}
             <ServicesTable services={data.services} />
 
-            {/* Prediction History */}
             <PredictionHistoryTable
               data={history.data}
               page={page}
@@ -75,7 +74,7 @@ export default function CustomerDetailPage() {
               onPageChange={setPage}
               onRetry={() => void history.refetch()}
             />
-          </>
+          </Space>
         )}
       </PageState>
     </Space>

@@ -37,6 +37,7 @@ export function usePredictionJobQuery(jobId: string | null | undefined) {
 export function useStartPredictionJobMutation(
   domain: PredictionDomain,
   onSuccess?: (job: PredictionJob, targetId: string | null) => void,
+  modelVersionId?: string,
 ) {
   const targetKey = domain === "network" ? "fragment_id" : "customer_id";
   return useMutation({
@@ -46,7 +47,7 @@ export function useStartPredictionJobMutation(
       return (
         await apiClient.post<PredictionJob>(
           API_ENDPOINTS.predictionJobs.submit(domain),
-          body,
+          { ...body, model_version_id: modelVersionId },
         )
       ).data;
     },

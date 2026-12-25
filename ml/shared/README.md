@@ -63,6 +63,8 @@ do not touch MLflow.
   `champion` (or clears the alias with `None`), clears the previous version with
   the same alias, keeps `is_active = TRUE` only for `champion`, and updates
   `activated_when`;
+- `get_prediction_version(conn, model_id, model_version_id)` — resolve an explicit
+  version for a model or its current champion when the version is omitted;
 - `get_champion(conn, model_id)` / `get_latest_version(conn, model_id)` — return
   a version joined with model metadata, or `None`;
 - `get_alias_version(conn, alias, model_id)` — MLflow version mapped to an alias;
@@ -71,10 +73,9 @@ do not touch MLflow.
 - `list_versions(conn, model_id)` — version metadata ordered newest first.
 
 The partial unique indexes in `sql/01_schema.sql` enforce at most one
-`champion` and one `candidate` per `model_id`. Cross-registry changes (PostgreSQL
-
-- MLflow) are orchestrated by the caller, including rollback of the MLflow alias
-  if the PostgreSQL transaction fails.
+`champion` and one `candidate` per `model_id`. Cross-registry changes between PostgreSQL and MLflow are orchestrated by the
+caller, including an attempted rollback of the MLflow alias if the PostgreSQL
+transaction fails.
 
 ```python
 from ml.shared.sync_registry import ensure_model, lock_model, set_alias, upsert_model_version

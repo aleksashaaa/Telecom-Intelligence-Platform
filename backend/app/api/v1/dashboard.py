@@ -12,5 +12,5 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 @router.get("/summary", response_model=DashboardSummary)
 def summary(db: Session = Depends(get_db)) -> DashboardSummary:
-    """Return customer counts, risk share, and the latest prediction and ETL runs."""
+    """Return overview counts, current high-risk predictions, recent anomalies and activity."""
     return dashboard.get_summary(db)

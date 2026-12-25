@@ -5,6 +5,19 @@
   margin-bottom: var(--space-md);
 }
 
+.tracks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-border-primary) 0 1px,
+    transparent 1px 25%
+  );
+  box-shadow: inset -1px 0 0 var(--color-border-primary);
+}
+
 .track {
   position: relative;
   height: 18px;
@@ -31,6 +44,57 @@
 
   &[data-status='neutral'] {
     background: var(--color-status-neutral);
+  }
+}
+
+
+
+.axis {
+  position: relative;
+  height: 18px;
+  margin-top: var(--space-xs);
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &::before {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 1px;
+    height: 5px;
+    background: var(--color-border-primary);
+    content: "";
+  }
+}
+
+.tickStart {
+  transform: none;
+
+  &::before {
+    left: 0;
+  }
+}
+
+.tickEnd {
+  transform: translateX(-100%);
+
+  &::before {
+    left: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .tick:nth-child(2),
+  .tick:nth-child(4) {
+    display: none;
   }
 }
 

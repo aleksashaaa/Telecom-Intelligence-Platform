@@ -156,6 +156,27 @@ def get_champion(conn: Connection, model_id: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+def get_prediction_version(
+    conn: Connection, model_id: str, model_version_id: str | None
+) -> dict[str, Any] | None:
+    """Resolve an explicit version or the current champion."""
+    if model_version_id is None:
+        return get_champion(conn, model_id)
+    row = conn.execute(
+        text("""
+            SELECT mv.*, m.mlflow_model_name
+            FROM ml.model_versions mv
+            JOIN ml.models m ON m.model_id = mv.model_id
+            WHERE mv.model_id = :model_id
+              AND mv.model_version_id = :version_id
+        """),
+        {"model_id": model_id, "version_id": model_version_id},
+    ).mappings().one_or_none()
+    if row is not None:
+        return dict(row)
+    raise ValueError(f"Unknown version {model_version_id} for {model_id}")
+
+
 def get_alias_version(
     conn: Connection,
     alias: str,

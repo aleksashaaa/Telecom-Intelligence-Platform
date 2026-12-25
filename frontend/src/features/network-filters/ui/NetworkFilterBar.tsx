@@ -1,39 +1,88 @@
-import { Alert, Card, Input, Select, Space, Typography } from "antd";
+import { InfoCircleOutlined } from "@ant-design/icons";
+import {
+  Alert,
+  Button,
+  Card,
+  DatePicker,
+  Select,
+  Space,
+  Tooltip,
+  Typography,
+} from "antd";
+import dayjs, { type Dayjs } from "dayjs";
 
 import type { SourceFileItem } from "@/entities/network";
-import { NETWORK_KPIS } from "@/shared/config";
 import { formatTimeRange } from "@/shared/lib";
 
 import styles from "./NetworkFilterBar.module.scss";
+
+const { RangePicker } = DatePicker;
+
+function AvailableRange({ range }: { range: string }) {
+  return (
+    <Tooltip
+      color="#1677ff"
+      title={
+        <span>
+          Available data period: {range}. Choose start and end inside this
+          interval.
+        </span>
+      }
+      styles={{ container: { color: "#ffffff" } }}
+    >
+      <span className={styles.availableRange} tabIndex={0}>
+        <InfoCircleOutlined aria-hidden="true" />
+        <span>Available: {range}</span>
+      </span>
+    </Tooltip>
+  );
+}
 
 interface NetworkFilterBarProps {
   files: SourceFileItem[] | undefined;
   filesLoading: boolean;
   selectedFile: string | undefined;
-  kpi: string;
   start: string;
   end: string;
   invalidRange: boolean;
   onFileChange: (value: string) => void;
-  onKpiChange: (value: string) => void;
-  onStartChange: (value: string) => void;
-  onEndChange: (value: string) => void;
+  onRangeChange: (start: string, end: string) => void;
+  onClear: () => void;
 }
 
 export function NetworkFilterBar({
   files,
   filesLoading,
   selectedFile,
-  kpi,
   start,
   end,
   invalidRange,
   onFileChange,
-  onKpiChange,
-  onStartChange,
-  onEndChange,
+  onRangeChange,
+  onClear,
 }: NetworkFilterBarProps) {
   const currentFile = files?.find((item) => item.file_path === selectedFile);
+  const hasActiveFilters = Boolean(selectedFile || start || end);
+  const availableStart = currentFile?.start_time
+    ? dayjs(currentFile.start_time)
+    : undefined;
+  const availableEnd = currentFile?.end_time
+    ? dayjs(currentFile.end_time)
+    : undefined;
+  const availableRange =
+    currentFile?.start_time && currentFile.end_time
+      ? formatTimeRange(currentFile.start_time, currentFile.end_time)
+      : undefined;
+  const pickerValue: [Dayjs | null, Dayjs | null] | null =
+    start || end
+      ? [start ? dayjs(start) : null, end ? dayjs(end) : null]
+      : null;
+
+  const disabledDate = (current: Dayjs) =>
+    Boolean(
+      (availableStart && current.isBefore(availableStart, "day")) ||
+      (availableEnd && current.isAfter(availableEnd, "day")),
+    );
 
   return (
     <Card title="Select source and period">
@@ -44,42 +93,47 @@ export function NetworkFilterBar({
           className={styles.fileSelect}
           value={selectedFile}
           loading={filesLoading}
-          options={files?.map((f) => ({
-            value: f.file_path,
-            label: `${f.scenario ?? f.file_path} · ${f.split} · ${f.n_windows} windows`,
-          }))}
+          options={files?.map((file) => {
+            const name = file.file_path
+              .replaceAll("\\", "/")
+              .replace(/\/(?:processed\/)?chunked\.jsonl$/, "")
+              .split("/")
+              .join(" / ");
+            return {
+              value: file.file_path,
+              label: `${name} · ${file.n_windows} windows`,
+            };
+          })}
           onChange={onFileChange}
         />
-        <Select
-          aria-label="KPI"
-          value={kpi}
-          options={NETWORK_KPIS.map((value) => ({ value }))}
-          onChange={onKpiChange}
+        <RangePicker
+          aria-label="Start and end time"
+          className={styles.dateRange}
+          showTime={{ format: "h:mm:ss A" }}
+          format="YYYY-MM-DD h:mm:ss A"
+          placeholder={["Start time", "End time"]}
+          value={pickerValue}
+          disabledDate={disabledDate}
+          onChange={(dates) => {
+            onRangeChange(
+              dates?.[0]?.format("YYYY-MM-DDTHH:mm:ss") ?? "",
+              dates?.[1]?.format("YYYY-MM-DDTHH:mm:ss") ?? "",
+            );
+          }}
+          renderExtraFooter={() =>
+            availableRange ? <AvailableRange range={availableRange} /> : null
+          }
         />
-        <Input
-          aria-label="Start time"
-          type="datetime-local"
-          value={start}
-          onChange={(e) => onStartChange(e.target.value)}
-        />
-        <Input
-          aria-label="End time"
-          type="datetime-local"
-          value={end}
-          onChange={(e) => onEndChange(e.target.value)}
-        />
+        <Button onClick={onClear} disabled={!hasActiveFilters}>
+          Clear all
+        </Button>
       </Space>
       <Typography.Paragraph type="secondary" className={styles.hint}>
         Times use your local timezone. The interval includes the start and
         excludes the end.
       </Typography.Paragraph>
       {invalidRange && <Alert type="error" title="Start must be before end" />}
-      {currentFile?.start_time && currentFile.end_time && (
-        <Typography.Text>
-          Available:{" "}
-          {formatTimeRange(currentFile.start_time, currentFile.end_time)}
-        </Typography.Text>
-      )}
+      {availableRange && <AvailableRange range={availableRange} />}
     </Card>
   );
 }

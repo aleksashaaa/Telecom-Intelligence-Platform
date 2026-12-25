@@ -9,13 +9,16 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies import PaginationParams, get_pagination
 from backend.app.api.errors import AppError
-from backend.app.core.network_series import read_fragment_series
+from backend.app.core.network_series import (
+    read_fragment_series,
+    read_fragment_series_collection,
+)
 from backend.app.db.repositories import network
 from backend.app.db.session import get_db
 from backend.app.schemas.common import Page
 from backend.app.schemas.network import (
-    FragmentDetail, FragmentPage, FragmentSeries, NetworkSummary, PredictionRunDetail,
-    PredictionRunPage, SourceFileListItem,
+    FragmentDetail, FragmentPage, FragmentSeries, FragmentSeriesCollection,
+    NetworkSummary, PredictionRunDetail, PredictionRunPage, SourceFileListItem,
 )
 
 router = APIRouter(prefix="/network", tags=["network"])
@@ -36,10 +39,23 @@ def fragment_series(fragment_id: str, kpi: str, db: Session = Depends(get_db)):
     return read_fragment_series(fragment, kpi)
 
 
+@router.get(
+    "/fragment-series/all",
+    response_model=FragmentSeriesCollection,
+    summary="Read all numeric KPI series for a network fragment",
+)
+def fragment_series_all(fragment_id: str, db: Session = Depends(get_db)):
+    """Read all numeric KPI series in one source-file pass."""
+    fragment = network.get_fragment_metadata(db, fragment_id)
+    if fragment is None:
+        raise AppError("Fragment not found", code="not_found", status_code=404)
+    return read_fragment_series_collection(fragment)
+
+
 @router.get("/summary", response_model=NetworkSummary, summary="Get network summary")
 def summary(db: Session = Depends(get_db)):
     """Return counts of datasets, source files, fragments, and predicted
-    anomalies, plus the fragment count by dataset split.
+    anomalies and fragments with predictions, plus the fragment count by dataset split.
     """
     return network.get_summary(db)
 

@@ -13,6 +13,7 @@ class NetworkSummary(BaseModel):
     datasets: int
     source_files: int
     fragments: int
+    predicted_fragments: int
     anomalies: int
     fragments_by_split: dict[str, int]
 
@@ -35,6 +36,20 @@ class FragmentSeries(BaseModel):
     fragment_id: str
     kpi: str
     points: list[KPIPoint]
+
+
+class FragmentSeriesCollection(BaseModel):
+    fragment_id: str
+    timestamps: list[datetime]
+    series: dict[str, list[float | None]]
+    ground_truth: "FragmentGroundTruth"
+
+
+class FragmentGroundTruth(BaseModel):
+    anomaly_exists: bool
+    anomaly_type: str
+    duration_start: int | None
+    duration_end: int | None
 
 
 class FragmentResponse(BaseModel):

@@ -44,6 +44,12 @@ class PredictionDomain(str, Enum):
     NETWORK = "network"
 
 
+PREDICTION_MODEL_IDS = {
+    PredictionDomain.CUSTOMERS: "churn_model",
+    PredictionDomain.NETWORK: "network_anomaly",
+}
+
+
 class RiskLevel(str, Enum):
     """Churn risk levels."""
 

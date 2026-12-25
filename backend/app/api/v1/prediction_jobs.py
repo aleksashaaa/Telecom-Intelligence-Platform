@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from backend.app.api.errors import AppError
 from backend.app.db.models import core, ml, network
 from backend.app.db.session import get_db
-from backend.app.schemas.common import JobStatus, PredictionDomain
+from backend.app.schemas.common import JobStatus, PREDICTION_MODEL_IDS, PredictionDomain
 
 router = APIRouter(tags=["prediction jobs"])
 
@@ -23,6 +23,10 @@ class PredictionRequest(BaseModel):
 
     batch: bool = Field(default=False, description="Run for all inputs in this domain. Omit the target ID.")
     force: bool = Field(default=False, description="Recompute even if an existing prediction is up to date.")
+    model_version_id: Annotated[str, StringConstraints(min_length=1, max_length=50)] | None = Field(
+        default=None,
+        description="Exact version for this job. Omit to use the Champion.",
+    )
 
 
 class CustomerPredictionRequest(PredictionRequest):
@@ -51,6 +55,7 @@ class PredictionJob(BaseModel):
     """Current state of a prediction job."""
 
     job_id: UUID = Field(description="ID used to retrieve job status.")
+    model_version_id: str | None = Field(default=None, description="Requested or resolved model version.")
     status: JobStatus = Field(
         description="Polling can stop on success, partial, or failed."
     )
@@ -70,7 +75,7 @@ SUBMISSION_RESPONSES = {
             },
         },
     },
-    404: {"description": "The requested customer or fragment does not exist."},
+    404: {"description": "The target or the requested model version for this domain does not exist."},
 }
 
 
@@ -86,22 +91,27 @@ def enqueue(
         raise AppError("Specify one target or set batch=true", "invalid_scope", 422)
     if target_id is not None and db.get(target_model, target_id) is None:
         raise AppError("Prediction target not found", "not_found", 404)
+    if request.model_version_id is not None:
+        version = db.get(ml.ModelVersion, request.model_version_id)
+        if version is None or version.model_id != PREDICTION_MODEL_IDS[domain]:
+            raise AppError("Model version not found for this domain", "model_version_not_found", 404)
     job_id = uuid4()
     db.execute(
         text("""
-            INSERT INTO ml.prediction_jobs (job_id, domain, target_id, force)
-            VALUES (:job_id, :domain, :target_id, :force)
+            INSERT INTO ml.prediction_jobs (job_id, domain, target_id, force, model_version_id)
+            VALUES (:job_id, :domain, :target_id, :force, :model_version_id)
         """),
         {
             "job_id": job_id,
             "domain": domain.value,
             "target_id": target_id,
             "force": request.force,
+            "model_version_id": request.model_version_id,
         },
     )
     db.commit()
     response.headers["Location"] = f"/api/v1/prediction-jobs/{job_id}"
-    return PredictionJob(job_id=job_id, status=JobStatus.QUEUED)
+    return PredictionJob(job_id=job_id, status=JobStatus.QUEUED, model_version_id=request.model_version_id)
 
 
 @router.post(
@@ -180,7 +190,7 @@ def get_prediction_job(
     job = (
         db.execute(
             text("""
-            SELECT domain, status, error FROM ml.prediction_jobs
+            SELECT domain, status, error, model_version_id FROM ml.prediction_jobs
             WHERE job_id = :id
         """),
             {"id": job_id},
@@ -202,6 +212,7 @@ def get_prediction_job(
         )
     return PredictionJob(
         job_id=job_id,
+        model_version_id=run.model_version_id if run is not None else job["model_version_id"],
         status=job["status"],
         error=job["error"],
         run_id=job_id if run is not None else None,

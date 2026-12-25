@@ -4,25 +4,13 @@
 
 import { Card, Descriptions } from "antd";
 
-interface ProfileCardProps {
-  profile: {
-    gender: string;
-    tenure_months: number;
-    internet_service_type: string;
-  };
-  location: {
-    city: string;
-    state: string;
-    country: string;
-    zip_code: string;
-  };
-  status?: {
-    status: string;
-    cltv: string | null;
-  };
-  contract_type: string;
-  payment_method: string;
-}
+import type { CustomerDetail } from "@/entities/customer/api/customerApi";
+import { CustomerStatusTag } from "@/entities/customer/ui/CustomerStatusTag";
+
+type ProfileCardProps = Pick<
+  CustomerDetail,
+  "profile" | "location" | "status" | "contract_type" | "payment_method"
+>;
 
 const display = (value: string | null | undefined) => value ?? "—";
 
@@ -34,10 +22,10 @@ export function ProfileCard({
   payment_method,
 }: ProfileCardProps) {
   return (
-    <Card title="Profile" style={{ height: "100%" }}>
-      <Descriptions column={{ xs: 1, sm: 2, md: 3, lg: 4 }} size="small">
+    <Card title="Profile" style={{ height: "100%", width: "100%" }}>
+      <Descriptions column={{ xs: 1, sm: 1, md: 1, lg: 1 }} size="small">
         <Descriptions.Item label="Status">
-          {status?.status ?? "—"}
+          <CustomerStatusTag status={status?.status} />
         </Descriptions.Item>
         <Descriptions.Item label="Location">
           {`${location.city}, ${location.state}, ${location.country} ${location.zip_code}`}

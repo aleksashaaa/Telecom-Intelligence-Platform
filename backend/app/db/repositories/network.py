@@ -9,6 +9,7 @@ from backend.app.db.models.network import (
     Dataset, Fragment, FragmentPrediction, FragmentPredictionHistory,
     PredictionRun, PredictionRunItem, SourceFile,
 )
+from backend.app.db.repositories.query_utils import count_query_rows
 
 
 def get_summary(db: Session):
@@ -21,6 +22,9 @@ def get_summary(db: Session):
         "datasets": db.scalar(select(func.count()).select_from(Dataset)) or 0,
         "source_files": db.scalar(select(func.count()).select_from(SourceFile)) or 0,
         "fragments": db.scalar(select(func.count()).select_from(Fragment)) or 0,
+        "predicted_fragments": db.scalar(
+            select(func.count()).select_from(FragmentPrediction)
+        ) or 0,
         "anomalies": db.scalar(
             select(func.count()).select_from(FragmentPrediction)
             .where(FragmentPrediction.is_anomaly.is_(True))
@@ -49,7 +53,7 @@ def list_fragments(db: Session, limit: int, offset: int, split: str | None,
         query = query.where(Fragment.end_time >= start_time)
     if end_time is not None:
         query = query.where(Fragment.start_time < end_time)
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    total = count_query_rows(db, query)
     rows = db.execute(query.order_by(Fragment.start_time, Fragment.fragment_id).limit(limit).offset(offset)).all()
     return [{"fragment": f, "split": split_name, "prediction": p}
             for f, split_name, p in rows], total
@@ -83,7 +87,7 @@ def get_fragment(db: Session, fragment_id: str, limit: int, offset: int):
     query = select(FragmentPredictionHistory).where(
         FragmentPredictionHistory.fragment_id == fragment_id
     )
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    total = count_query_rows(db, query)
     history = db.scalars(
         query.order_by(FragmentPredictionHistory.predicted_at.desc(),
                        FragmentPredictionHistory.prediction_id.desc())
@@ -109,7 +113,7 @@ def get_prediction_run(db: Session, run_id: UUID, limit: int, offset: int):
     if run is None:
         return None
     query = select(PredictionRunItem).where(PredictionRunItem.run_id == run_id)
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    total = count_query_rows(db, query)
     items = db.scalars(
         query.order_by(PredictionRunItem.fragment_id).limit(limit).offset(offset)
     ).all()

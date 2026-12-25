@@ -1,14 +1,13 @@
-import { Card, Empty, Typography } from "antd";
+import { DatabaseOutlined } from "@ant-design/icons";
 
-const { Title } = Typography;
+import { EtlAudit } from "@/features/etl-audit";
+import { PageHeader } from "@/shared/ui";
 
 export default function EtlPage() {
   return (
     <>
-      <Title level={3}>ETL & Data Quality</Title>
-      <Card>
-        <Empty description="ETL batches and issues endpoints are not connected yet" />
-      </Card>
+      <PageHeader icon={<DatabaseOutlined />} title="ETL & Data Quality" />
+      <EtlAudit />
     </>
   );
 }

@@ -46,7 +46,7 @@ def run_pipeline(job_id, job):
         args.fragment_id = job["target_id"]
         args.input = batch_predict.DEFAULT_INPUT
         args.artifact_dir = batch_predict.ARTIFACT_DIR
-    batch_predict.run(args, job_id=job_id)
+    batch_predict.run(args, job_id=job_id, model_version_id=job["model_version_id"])
 
 
 @app.task(name=TASK_NAME)
@@ -60,7 +60,7 @@ def execute_prediction(job_id: str):
                 text("""
                     UPDATE ml.prediction_jobs SET status = 'running'
                     WHERE job_id = :id AND status IN ('queued', 'running')
-                    RETURNING domain, target_id, force
+                    RETURNING domain, target_id, force, model_version_id
                 """),
                 {"id": job_id},
             ).mappings().one_or_none()
@@ -71,9 +71,9 @@ def execute_prediction(job_id: str):
                 select(models.PredictionRun.status)
                 .where(models.PredictionRun.run_id == job_id)
             )
-ne
+
         error = None
-        if existing_status is No:
+        if existing_status is None:
             try:
                 run_pipeline(job_id, job)
             except Exception:

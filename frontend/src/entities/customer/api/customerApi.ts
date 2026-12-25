@@ -3,6 +3,8 @@ import { apiClient } from "@/shared/api";
 
 export interface Page<T> { items: T[]; total: number; limit: number; offset: number }
 export interface Customer { customer_id: string; tenure_months: number; contract_type: string; status: string | null; risk_level: string | null; churn_probability: string | null }
+export type CustomerSortField = "contract_type" | "tenure_months" | "risk_level" | "churn_probability";
+export type SortDirection = "asc" | "desc";
 export interface Prediction { model_version_id: string; churn_probability: string; risk_level: string; trigger_reason: string; predicted_at: string }
 export interface CustomerDetail {
   profile: { customer_id: string; gender: string; senior_citizen: boolean; partner: boolean; dependents: boolean; tenure_months: number; internet_service_type: string; unlimited_data: boolean; paperless_billing: boolean };
@@ -15,7 +17,22 @@ export interface CustomerDetail {
 }
 export interface PredictionHistory extends Prediction { prediction_id: number }
 
-export function useCustomersQuery(params: { limit: number; offset: number; search?: string; status?: string; risk_level?: string; contract_type?: string }) {
+export interface CustomerQueryParams {
+  limit: number;
+  offset: number;
+  search?: string;
+  status?: string;
+  risk_level?: string;
+  contract_type?: string;
+  tenure_min?: number;
+  tenure_max?: number;
+  churn_probability_min?: number;
+  churn_probability_max?: number;
+  sort_by?: CustomerSortField;
+  sort_order?: SortDirection;
+}
+
+export function useCustomersQuery(params: CustomerQueryParams) {
   return useQuery({ queryKey: ["customers", params], queryFn: async () => (await apiClient.get<Page<Customer>>("/api/v1/customers", { params })).data });
 }
 export function useCustomerQuery(id: string | undefined) {

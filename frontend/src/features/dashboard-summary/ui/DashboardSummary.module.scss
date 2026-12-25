@@ -1,0 +1,43 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.heading {
+  margin: 0 !important;
+}
+
+.headingIcon {
+  margin-right: 8px;
+}
+
+.card {
+  height: 100%;
+}
+
+.riskChart {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+
+.pie {
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+
+.emptyPie {
+  width: 128px;
+  flex: none;
+  color: var(--color-text-secondary);
+  text-align: center;
+}

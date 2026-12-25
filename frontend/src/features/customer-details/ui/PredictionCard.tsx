@@ -4,16 +4,12 @@
 
 import { Card, Descriptions, Tag, Typography } from "antd";
 
+import type { CustomerDetail } from "@/entities/customer/api/customerApi";
 import { formatDateTime, formatPercent } from "@/shared/lib";
 
-interface PredictionCardProps {
-  prediction?: {
-    risk_level: string;
-    churn_probability: string;
-    model_version_id: string;
-    predicted_at: string;
-  };
-}
+import { ModelVersionLink } from "@/entities/model-registry";
+
+type PredictionCardProps = Pick<CustomerDetail, "prediction">;
 
 export function PredictionCard({ prediction }: PredictionCardProps) {
   const getRiskColor = (risk: string) => {
@@ -42,7 +38,7 @@ export function PredictionCard({ prediction }: PredictionCardProps) {
             {formatPercent(Number(prediction.churn_probability))}
           </Descriptions.Item>
           <Descriptions.Item label="Model version">
-            {prediction.model_version_id}
+            <ModelVersionLink versionId={prediction.model_version_id} />
           </Descriptions.Item>
           <Descriptions.Item label="Predicted at">
             {formatDateTime(prediction.predicted_at)}

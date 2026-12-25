@@ -116,6 +116,8 @@ sql/
   01_schema.sql                 Create database schemas and tables
   02_seed.sql                   Add lookup data and product prices
   03_checks.sql                 Check loaded data
+  04_prediction_jobs.sql        Add prediction jobs to existing databases
+  05_prediction_job_model_version.sql  Add optional job model version
 notebooks/customers/
   01_raw_eda.ipynb              Explore the source data
   02_pricing_regression.ipynb   Estimate monthly service prices
@@ -168,7 +170,7 @@ docker compose up -d --build backend frontend
 ```
 
 See the [backend README](backend/README.md) for prediction jobs and the schema
-update for existing PostgreSQL volumes.
+updates required for existing PostgreSQL volumes or databases initialized by ETL.
 
 Stop the stack with `docker compose down`. Named database and MLflow artifact
 volumes remain available for the next start. Initial SQL scripts run when a new
@@ -177,12 +179,12 @@ the scripts.
 
 ### Local backend and frontend with reload
 
-Start the databases, MLflow, and optional ETL/ML tools in Docker. Stop the
+Start the databases, MLflow, and prediction worker/dispatcher in Docker. Stop the
 containerized frontend and backend first if they are running, to free ports:
 
 ```bash
 docker compose stop frontend backend
-docker compose up -d postgres mlflow-db mlflow tools
+docker compose up -d postgres mlflow-db mlflow tools prediction-worker prediction-dispatcher
 ```
 
 In one terminal, install backend dependencies and run FastAPI with reload:
@@ -373,7 +375,10 @@ Docker starts the MLflow server and a separate PostgreSQL database for MLflow
 runs and registry metadata. Model files are stored in a Docker volume. This
 database is separate from the application database set by `DATABASE_URL` in
 `.env`. The application database also keeps a mirror of model versions for
-batch prediction.
+batch prediction. MLflow runs represent training runs; customer and network
+prediction runs are recorded in the application PostgreSQL database, not as
+MLflow runs. The API worker loads local artifacts; a CLI prediction can request
+MLflow with `--from-mlflow` and falls back to local artifacts on load failure.
 
 To stop the server:
 
@@ -452,8 +457,9 @@ prediction layer (`network.fragment_predictions`,
 `network.fragment_prediction_history`, `network.prediction_runs`,
 `network.prediction_run_items`), and the shared `ml.models` /
 `ml.model_versions` registry. The five legacy feature, label, and KPI dictionary
-tables are not part of the design. See `documentation/network_erd.md`,
-`documentation/network_etl_plan.md`, and `documentation/network_ml_plan.md`.
+tables are not part of the design. See [Network ETL](etl/network/README.md),
+[Network ML](ml/network/README.md), and the diagram in
+`documentation/Network_ERD.drawio`.
 
 ```powershell
 # Validate parquet/splits and write dry-run previews (no database)

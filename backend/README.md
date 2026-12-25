@@ -22,11 +22,20 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Open the dashboard at http://localhost:5173 and Swagger at http://localhost:8000/docs.
-For a PostgreSQL volume created before prediction jobs were added, apply the additive schema update once. New volumes apply it during initialization.
+Open the frontend at http://localhost:5173 and Swagger at http://localhost:8000/docs.
+For a PostgreSQL volume created before prediction jobs were added, apply the
+additive schema updates once. New Compose volumes apply all scripts during
+initialization. The ETL `--init-db` command applies only `01_schema.sql` and
+`02_seed.sql`; databases initialized that way also need both updates below.
 
 ```sh
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/04_prediction_jobs.sql
+```
+
+Apply the model version update once on existing databases before starting the API and worker with this code.
+
+```sh
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/05_prediction_job_model_version.sql
 ```
 
 For local reload, stop the Docker frontend and API, then keep the databases, MLflow and prediction services running in Docker.
@@ -48,19 +57,42 @@ The worker needs the model artifacts in the mounted repository and scoring input
 
 | Method and path | Purpose |
 |---|---|
+| `GET /api/v1/customers` | Browse customers; supports contract, tenure, risk, and churn-probability filters plus sorting by those fields. |
 | `POST /api/v1/customers/prediction-jobs` | Queue churn predictions for one customer or all customers. |
 | `POST /api/v1/network/prediction-jobs` | Queue anomaly predictions for one fragment or all fragments. |
 | `GET /api/v1/prediction-jobs/{job_id}` | Retrieve status and progress for either domain. |
+| `GET /api/v1/models` | List registered models, versions, aliases, and available validation metrics. |
+| `GET /api/v1/models/{model_id}` | Show one model with its versions and validation metrics. |
+| `PUT /api/v1/models/{model_id}/champion` | Promote a model version to Champion. |
+| `GET /api/v1/prediction-runs?domain=customers` | Browse runs; filter by `status` or `model_version_id`, and sort by start time, model version, status, or outcome counts. Use `domain=network` for network runs. |
 
 See [Swagger UI](http://localhost:8000/docs) for request examples and response schemas.
+
+Both prediction POST routes accept an optional `model_version_id`. An explicit
+version must belong to the prediction domain. The worker uses its artifact for
+that job. Omit the field to use the Champion. A job fails if no Champion exists.
+The selected version can replace the current
+prediction for the scored inputs while preserving their prediction history.
+
+Metrics come from versioned JSON training reports under `ml/artifacts`.
+Docker mounts the directory read-only for the API. Registry versions without
+a training report have no validation metrics in the response.
+
+Use **Promote to Champion** on the model details page to change the Champion.
+Promotion coordinates PostgreSQL and MLflow aliases when an MLflow version is
+available; see the promotion code for rollback behavior. The worker needs the
+selected version's local artifacts to score inputs.
 
 ## Network API
 
 | Method and path | Purpose |
 |---|---|
 | `GET /api/v1/network/summary` | Show network dataset, file, fragment, and anomaly counts. |
+| `GET /api/v1/network/source-files` | List imported source files and their available time ranges. |
+| `GET /api/v1/network/fragment-series?fragment_id=...&kpi=...` | Read one numeric KPI series for a fragment. |
 | `GET /api/v1/network/fragments` | Browse fragments and their latest predictions. |
 | `GET /api/v1/network/fragments/{fragment_id}` | Show fragment details, source file, and prediction history. |
+| `GET /api/v1/network/fragment-series/all?fragment_id=...` | Read all numeric KPI series for one window in a single source-file pass. |
 | `GET /api/v1/network/prediction-runs` | Browse network prediction runs. |
 | `GET /api/v1/network/prediction-runs/{run_id}` | Show one run and its per-fragment outcomes. |
 
@@ -103,6 +135,11 @@ sequenceDiagram
    pipeline fails before creating a run, the job can still report `failed`.
    The dashboard reads these updates through the shared status route. FastAPI
    uses the job's stored domain to find the matching run and its items.
+
+Prediction jobs and per-item outcomes are stored in PostgreSQL; API-triggered
+or CLI inference does not create an MLflow tracking run. MLflow tracks training
+runs and registered model versions. A job that fails before a prediction run is
+created is visible in `ml.prediction_jobs` but has no prediction-run row.
 
 ### Job statuses
 
@@ -181,6 +218,6 @@ erDiagram
 
 PostgreSQL holds pending jobs and status. The dispatcher sends due jobs to Redis from that table, so submission remains durable even if Redis is temporarily unavailable. The dispatcher republishes uncompleted jobs after five minutes when no worker holds their job lock. Celery can deliver the same message more than once. The worker uses a PostgreSQL advisory lock and the job ID as the run ID to prevent concurrent duplicate execution and recover a completed run after a crash.
 
-If execution is interrupted after starting a run, the worker marks it failed on recovery and keeps committed results. Submit a new job to continue. The existing pipelines select the champion at execution time, with their existing fallback to the latest version if no champion is set.
+If execution is interrupted after starting a run, the worker marks it failed on recovery and keeps committed results. Submit a new job to continue. At execution time the pipelines choose the explicit version or the Champion.
 
 Inspect delivery and execution with `docker compose logs -f prediction-dispatcher prediction-worker`. The current API has no authentication. Keep prediction triggers on the local or trusted development network until access control is added.

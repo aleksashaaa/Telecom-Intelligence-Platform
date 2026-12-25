@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   DashboardOutlined,
   DatabaseOutlined,
@@ -12,7 +13,8 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { HealthTag } from "@/entities/health";
 import { ROUTES } from "@/shared/config";
-import { ThemeToggle } from "@/shared/ui";
+import { useTheme } from "@/shared/lib/useTheme";
+import { PageState, ThemeToggle } from "@/shared/ui";
 
 import { useAppDispatch, useAppSelector } from "../model/hooks";
 import { toggleSidebar } from "../model/uiSlice";
@@ -33,6 +35,7 @@ export function AppLayout() {
   const dispatch = useAppDispatch();
   const location = useLocation();
   const navigate = useNavigate();
+  const { theme } = useTheme();
 
   const selectedKey = menuItems
     ?.map((item) => String(item?.key))
@@ -46,7 +49,7 @@ export function AppLayout() {
     <Layout className={styles.root}>
       <Sider
         className={styles.sider}
-        theme="light"
+        theme={theme}
         width={220}
         collapsedWidth={64}
         collapsed={collapsed}
@@ -76,7 +79,9 @@ export function AppLayout() {
           </div>
         </Header>
         <Content className={styles.content}>
-          <Outlet />
+          <Suspense fallback={<PageState loading />}>
+            <Outlet />
+          </Suspense>
         </Content>
       </Layout>
     </Layout>

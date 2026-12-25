@@ -6,3 +6,7 @@
 .pagination {
   margin-top: var(--space-md);
 }
+
+.windowTable :global(.ant-table-tbody > tr) {
+  cursor: pointer;
+}

@@ -1,12 +1,14 @@
 export { PredictionStatusTag } from "./ui/PredictionStatusTag";
 export {
-  fetchFragmentDetail,
+  useNetworkSummaryQuery,
   useNetworkFilesQuery,
+  useNetworkFragmentDetailQuery,
   useNetworkFragmentsQuery,
-  useNetworkSeriesQuery,
+  useNetworkFragmentSeriesQuery,
   type FragmentPage,
   type FragmentPrediction,
-  type FragmentSeriesResponse,
+  type FragmentSeriesCollection,
   type FragmentWindowItem,
+  type NetworkFragmentDetail,
   type SourceFileItem,
 } from "./api/networkApi";
