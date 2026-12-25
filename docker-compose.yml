@@ -26,7 +26,7 @@ services:
       POSTGRES_PASSWORD: ${MAIN_POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${MAIN_POSTGRES_DB:-telecom_intelligence}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./sql:/docker-entrypoint-initdb.d:ro
@@ -46,14 +46,14 @@ services:
     environment:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
-      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
       TELECOMTS_ROOT: /app/data/TelecomTS
       MODEL_ARTIFACTS_ROOT: /app/ml/artifacts
     volumes:
       - ./data/TelecomTS:/app/data/TelecomTS:ro
       - ./ml/artifacts:/app/ml/artifacts:ro
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,7 +73,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     depends_on:
       backend:
         condition: service_healthy
@@ -90,7 +90,7 @@ services:
     environment:
       PYTHONPATH: /app
       DATABASE_URL: postgresql+psycopg2://${MAIN_POSTGRES_USER:-postgres}:${MAIN_POSTGRES_PASSWORD:-postgres}@postgres:5432/${MAIN_POSTGRES_DB:-telecom_intelligence}
-      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
       TELECOMTS_ROOT: /app/data/TelecomTS
     volumes:
       - .:/app
@@ -166,12 +166,14 @@ services:
       - "5000"
       - --allowed-hosts
       - "mlflow:*,localhost:*,127.0.0.1:*"
+      - --static-prefix
+      - /mlflow
       - --backend-store-uri
       - postgresql://${MLFLOW_POSTGRES_USER:-mlflow}:${MLFLOW_POSTGRES_PASSWORD:-mlflow}@mlflow-db:5432/${MLFLOW_POSTGRES_DB:-mlflow}
       - --artifacts-destination
       - /mlartifacts
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - mlflow_artifacts:/mlartifacts
     healthcheck:

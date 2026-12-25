@@ -147,7 +147,7 @@ the same user, password, and database as Compose. Compose reads
 `MAIN_POSTGRES_USER`, `MAIN_POSTGRES_PASSWORD`, and `MAIN_POSTGRES_DB` (defaults:
 `postgres`, `postgres`, and `telecom_intelligence`). The similarly named
 `POSTGRES_*` variables in `.env.example` do not configure this Compose service.
-Set `MLFLOW_TRACKING_URI=http://localhost:5000` for local Python processes and
+Set `MLFLOW_TRACKING_URI=http://localhost:5000/mlflow` for local Python processes and
 include `http://localhost:5173` in `CORS_ORIGINS`. Never commit `.env`.
 Existing PostgreSQL volumes retain their original credentials when environment
 variables change.
@@ -161,7 +161,7 @@ docker compose logs -f backend
 ```
 
 Open the frontend at http://localhost:5173, API documentation at
-http://localhost:8000/docs, and MLflow at http://localhost:5000. The frontend
+http://localhost:8000/docs, and MLflow at http://localhost:5000/mlflow/. The frontend
 image serves a build through nginx; rebuild it after frontend code changes.
 Similarly, rebuild the backend image after backend changes:
 
@@ -368,7 +368,7 @@ Start the MLflow server:
 docker compose up -d mlflow
 ```
 
-Open [http://localhost:5000](http://localhost:5000). The default
+Open [http://localhost:5000/mlflow/](http://localhost:5000/mlflow/). The default
 `MLFLOW_TRACKING_URI` in `.env.example` points to this address.
 
 Docker starts the MLflow server and a separate PostgreSQL database for MLflow
